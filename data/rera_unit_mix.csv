@@ -1,0 +1,43 @@
+rera_id,location_id,project_name,config,asset_class,units,avg_carpet_sqft,booked_units
+P51800048102,MUM_BANDRA_W,Pali Hill Crest,2BHK,Residential,18,841.2,11
+P51800048102,MUM_BANDRA_W,Pali Hill Crest,3BHK,Residential,19,1295.0,10
+P51800048102,MUM_BANDRA_W,Pali Hill Crest,4BHK,Residential,4,1892.6,2
+P51800051219,MUM_BANDRA_W,Carter Breeze Residences,2BHK,Residential,19,828.0,13
+P51800051219,MUM_BANDRA_W,Carter Breeze Residences,3BHK,Residential,25,1258.5,15
+P51800051219,MUM_BANDRA_W,Carter Breeze Residences,Retail,Commercial/Retail,17,528.8,9
+P51800053480,MUM_BANDRA_W,Chapel Road Enclave,2BHK,Residential,14,764.5,7
+P51800053480,MUM_BANDRA_W,Chapel Road Enclave,3BHK,Residential,11,1189.3,5
+P51800049877,MUM_BANDRA_W,Turner Boulevard Towers,3BHK,Residential,38,1335.5,24
+P51800049877,MUM_BANDRA_W,Turner Boulevard Towers,4BHK,Residential,17,2029.9,11
+P51800049877,MUM_BANDRA_W,Turner Boulevard Towers,Retail,Commercial/Retail,26,624.6,14
+P51800055104,MUM_BANDRA_W,Hill Road Galleria,2BHK,Residential,19,791.0,8
+P51800055104,MUM_BANDRA_W,Hill Road Galleria,3BHK,Residential,15,1145.0,6
+P51800055104,MUM_BANDRA_W,Hill Road Galleria,Retail,Commercial/Retail,22,487.9,8
+P51700046211,MMR_THANE_W,Pokhran Greens Phase I,1BHK,Residential,99,493.2,94
+P51700046211,MMR_THANE_W,Pokhran Greens Phase I,2BHK,Residential,180,723.4,171
+P51700046211,MMR_THANE_W,Pokhran Greens Phase I,3BHK,Residential,64,1017.3,58
+P51700046211,MMR_THANE_W,Pokhran Greens Phase I,Retail,Commercial/Retail,66,411.0,52
+P51700049530,MMR_THANE_W,Vasant Vihar Towers,2BHK,Residential,128,739.1,110
+P51700049530,MMR_THANE_W,Vasant Vihar Towers,3BHK,Residential,65,1054.0,52
+P51700050918,MMR_THANE_W,Upvan Society Residency,1BHK,Residential,37,481.1,35
+P51700050918,MMR_THANE_W,Upvan Society Residency,2BHK,Residential,60,714.8,57
+P51700050918,MMR_THANE_W,Upvan Society Residency,3BHK,Residential,20,1011.5,18
+P51700052744,MMR_THANE_W,Yeoor View Heights,2BHK,Residential,70,727.4,59
+P51700052744,MMR_THANE_W,Yeoor View Heights,3BHK,Residential,35,1047.5,27
+P51700052744,MMR_THANE_W,Yeoor View Heights,Retail,Commercial/Retail,37,385.3,25
+P51700054801,MMR_THANE_W,Majiwada Central Arcade,1BHK,Residential,34,468.3,29
+P51700054801,MMR_THANE_W,Majiwada Central Arcade,2BHK,Residential,40,690.0,34
+P51700054801,MMR_THANE_W,Majiwada Central Arcade,3BHK,Residential,10,955.4,8
+P52100047315,PUN_KOTHRUD,Karve Nagar Heritage,2BHK,Residential,33,752.3,31
+P52100047315,PUN_KOTHRUD,Karve Nagar Heritage,3BHK,Residential,20,1057.5,18
+P52100049108,PUN_KOTHRUD,Paud Road Enclave,2BHK,Residential,46,786.2,37
+P52100049108,PUN_KOTHRUD,Paud Road Enclave,3BHK,Residential,28,1123.1,21
+P52100049108,PUN_KOTHRUD,Paud Road Enclave,Retail,Commercial/Retail,26,423.3,17
+P52100051890,PUN_KOTHRUD,Dahanukar Colony Greens,2BHK,Residential,29,736.3,22
+P52100051890,PUN_KOTHRUD,Dahanukar Colony Greens,3BHK,Residential,13,1006.6,9
+P52100053022,PUN_KOTHRUD,Bavdhan Link Courtyard,1BHK,Residential,58,506.7,55
+P52100053022,PUN_KOTHRUD,Bavdhan Link Courtyard,2BHK,Residential,127,771.4,121
+P52100053022,PUN_KOTHRUD,Bavdhan Link Courtyard,3BHK,Residential,62,1106.0,56
+P52100054619,PUN_KOTHRUD,Kothrud Metro Square,2BHK,Residential,71,762.0,43
+P52100054619,PUN_KOTHRUD,Kothrud Metro Square,3BHK,Residential,41,1085.0,23
+P52100054619,PUN_KOTHRUD,Kothrud Metro Square,Retail,Commercial/Retail,47,460.5,23

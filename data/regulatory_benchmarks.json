@@ -1,0 +1,299 @@
+{
+  "MUM_BANDRA_W": {
+    "location_id": "MUM_BANDRA_W",
+    "micro_market": "Bandra West",
+    "city": "Mumbai",
+    "regime": "DCPR 2034 (Mumbai Suburbs)",
+    "regime_short": "DCPR 2034",
+    "road_width_slabs": [
+      {
+        "label": "Below 9m",
+        "min_m": 0.0,
+        "max_m": 9.0,
+        "base_fsi": 1.00,
+        "paid_fsi": 0.00,
+        "max_tdr_fsi": 0.00,
+        "fungible_res_pct": 0.35,
+        "fungible_comm_pct": 0.20,
+        "redev_incentive_fsi": 0.35
+      },
+      {
+        "label": "9m to <12m",
+        "min_m": 9.0,
+        "max_m": 12.0,
+        "base_fsi": 1.00,
+        "paid_fsi": 0.50,
+        "max_tdr_fsi": 0.50,
+        "fungible_res_pct": 0.35,
+        "fungible_comm_pct": 0.20,
+        "redev_incentive_fsi": 0.50
+      },
+      {
+        "label": "12m to <18m",
+        "min_m": 12.0,
+        "max_m": 18.0,
+        "base_fsi": 1.00,
+        "paid_fsi": 0.50,
+        "max_tdr_fsi": 0.70,
+        "fungible_res_pct": 0.35,
+        "fungible_comm_pct": 0.20,
+        "redev_incentive_fsi": 0.60
+      },
+      {
+        "label": "18m to <24m",
+        "min_m": 18.0,
+        "max_m": 24.0,
+        "base_fsi": 1.00,
+        "paid_fsi": 0.50,
+        "max_tdr_fsi": 0.90,
+        "fungible_res_pct": 0.35,
+        "fungible_comm_pct": 0.20,
+        "redev_incentive_fsi": 0.65
+      },
+      {
+        "label": "24m and above",
+        "min_m": 24.0,
+        "max_m": 999.0,
+        "base_fsi": 1.00,
+        "paid_fsi": 0.50,
+        "max_tdr_fsi": 1.20,
+        "fungible_res_pct": 0.35,
+        "fungible_comm_pct": 0.20,
+        "redev_incentive_fsi": 0.75
+      }
+    ],
+    "premium_rates_pct_of_rr": {
+      "paid_fsi_pct_rr": 0.50,
+      "fungible_res_pct_rr": 0.50,
+      "fungible_comm_pct_rr": 0.60,
+      "tdr_cost_pct_rr": 0.42,
+      "land_benchmark_rr_multiple": 1.55
+    },
+    "greenfield_defaults": {
+      "land_stamp_duty_pct": 0.06,
+      "jda_stamp_duty_pct": 0.05,
+      "jv_revenue_share_pct": 0.32,
+      "jv_area_share_pct": 0.36,
+      "jv_deposit_pct_of_land": 0.06
+    },
+    "redevelopment_norms": {
+      "default_extra_area_pct": 0.35,
+      "default_corpus_per_sqft_carpet": 1600,
+      "default_monthly_rent_per_sqft": 150,
+      "default_rent_escalation_pa": 0.07,
+      "default_upfront_rent_deposit_months": 12,
+      "default_shifting_brokerage_per_member": 250000,
+      "rehab_paaa_stamp_duty_pct": 0.05,
+      "rehab_efficiency": 0.72
+    },
+    "cost_and_finance_defaults": {
+      "hard_cost_sale_res_sqft_bua": 5200,
+      "hard_cost_rehab_res_sqft_bua": 3900,
+      "hard_cost_comm_sqft_bua": 5600,
+      "soft_cost_pct_of_hard": 0.12,
+      "approval_other_fees_sqft_bua": 400,
+      "marketing_sales_pct_of_rev": 0.035,
+      "debt_to_cost_ratio": 0.45,
+      "interest_rate_pa": 0.125,
+      "discount_rate_wacc_pa": 0.15
+    }
+  },
+  "MMR_THANE_W": {
+    "location_id": "MMR_THANE_W",
+    "micro_market": "Thane West (Pokhran Rd 2)",
+    "city": "Thane",
+    "regime": "UDCPR Maharashtra (MMR)",
+    "regime_short": "UDCPR (MMR)",
+    "road_width_slabs": [
+      {
+        "label": "Below 9m",
+        "min_m": 0.0,
+        "max_m": 9.0,
+        "base_fsi": 1.10,
+        "paid_fsi": 0.00,
+        "max_tdr_fsi": 0.00,
+        "fungible_res_pct": 0.60,
+        "fungible_comm_pct": 0.80,
+        "redev_incentive_fsi": 0.25
+      },
+      {
+        "label": "9m to <12m",
+        "min_m": 9.0,
+        "max_m": 12.0,
+        "base_fsi": 1.10,
+        "paid_fsi": 0.30,
+        "max_tdr_fsi": 0.40,
+        "fungible_res_pct": 0.60,
+        "fungible_comm_pct": 0.80,
+        "redev_incentive_fsi": 0.35
+      },
+      {
+        "label": "12m to <18m",
+        "min_m": 12.0,
+        "max_m": 18.0,
+        "base_fsi": 1.10,
+        "paid_fsi": 0.50,
+        "max_tdr_fsi": 0.90,
+        "fungible_res_pct": 0.60,
+        "fungible_comm_pct": 0.80,
+        "redev_incentive_fsi": 0.45
+      },
+      {
+        "label": "18m to <24m",
+        "min_m": 18.0,
+        "max_m": 24.0,
+        "base_fsi": 1.10,
+        "paid_fsi": 0.50,
+        "max_tdr_fsi": 1.10,
+        "fungible_res_pct": 0.60,
+        "fungible_comm_pct": 0.80,
+        "redev_incentive_fsi": 0.50
+      },
+      {
+        "label": "24m and above",
+        "min_m": 24.0,
+        "max_m": 999.0,
+        "base_fsi": 1.10,
+        "paid_fsi": 0.50,
+        "max_tdr_fsi": 1.40,
+        "fungible_res_pct": 0.60,
+        "fungible_comm_pct": 0.80,
+        "redev_incentive_fsi": 0.60
+      }
+    ],
+    "premium_rates_pct_of_rr": {
+      "paid_fsi_pct_rr": 0.40,
+      "fungible_res_pct_rr": 0.15,
+      "fungible_comm_pct_rr": 0.20,
+      "tdr_cost_pct_rr": 0.38,
+      "land_benchmark_rr_multiple": 1.35
+    },
+    "greenfield_defaults": {
+      "land_stamp_duty_pct": 0.07,
+      "jda_stamp_duty_pct": 0.05,
+      "jv_revenue_share_pct": 0.26,
+      "jv_area_share_pct": 0.30,
+      "jv_deposit_pct_of_land": 0.07
+    },
+    "redevelopment_norms": {
+      "default_extra_area_pct": 0.30,
+      "default_corpus_per_sqft_carpet": 850,
+      "default_monthly_rent_per_sqft": 65,
+      "default_rent_escalation_pa": 0.06,
+      "default_upfront_rent_deposit_months": 12,
+      "default_shifting_brokerage_per_member": 120000,
+      "rehab_paaa_stamp_duty_pct": 0.05,
+      "rehab_efficiency": 0.72
+    },
+    "cost_and_finance_defaults": {
+      "hard_cost_sale_res_sqft_bua": 3400,
+      "hard_cost_rehab_res_sqft_bua": 2900,
+      "hard_cost_comm_sqft_bua": 3800,
+      "soft_cost_pct_of_hard": 0.10,
+      "approval_other_fees_sqft_bua": 260,
+      "marketing_sales_pct_of_rev": 0.04,
+      "debt_to_cost_ratio": 0.45,
+      "interest_rate_pa": 0.12,
+      "discount_rate_wacc_pa": 0.145
+    }
+  },
+  "PUN_KOTHRUD": {
+    "location_id": "PUN_KOTHRUD",
+    "micro_market": "Kothrud",
+    "city": "Pune",
+    "regime": "UDCPR Maharashtra (Pune)",
+    "regime_short": "UDCPR (Pune)",
+    "road_width_slabs": [
+      {
+        "label": "Below 9m",
+        "min_m": 0.0,
+        "max_m": 9.0,
+        "base_fsi": 1.10,
+        "paid_fsi": 0.00,
+        "max_tdr_fsi": 0.00,
+        "fungible_res_pct": 0.60,
+        "fungible_comm_pct": 0.80,
+        "redev_incentive_fsi": 0.25
+      },
+      {
+        "label": "9m to <12m",
+        "min_m": 9.0,
+        "max_m": 12.0,
+        "base_fsi": 1.10,
+        "paid_fsi": 0.30,
+        "max_tdr_fsi": 0.40,
+        "fungible_res_pct": 0.60,
+        "fungible_comm_pct": 0.80,
+        "redev_incentive_fsi": 0.35
+      },
+      {
+        "label": "12m to <18m",
+        "min_m": 12.0,
+        "max_m": 18.0,
+        "base_fsi": 1.10,
+        "paid_fsi": 0.50,
+        "max_tdr_fsi": 0.85,
+        "fungible_res_pct": 0.60,
+        "fungible_comm_pct": 0.80,
+        "redev_incentive_fsi": 0.45
+      },
+      {
+        "label": "18m to <24m",
+        "min_m": 18.0,
+        "max_m": 24.0,
+        "base_fsi": 1.10,
+        "paid_fsi": 0.50,
+        "max_tdr_fsi": 1.00,
+        "fungible_res_pct": 0.60,
+        "fungible_comm_pct": 0.80,
+        "redev_incentive_fsi": 0.50
+      },
+      {
+        "label": "24m and above",
+        "min_m": 24.0,
+        "max_m": 999.0,
+        "base_fsi": 1.10,
+        "paid_fsi": 0.50,
+        "max_tdr_fsi": 1.30,
+        "fungible_res_pct": 0.60,
+        "fungible_comm_pct": 0.80,
+        "redev_incentive_fsi": 0.55
+      }
+    ],
+    "premium_rates_pct_of_rr": {
+      "paid_fsi_pct_rr": 0.40,
+      "fungible_res_pct_rr": 0.15,
+      "fungible_comm_pct_rr": 0.20,
+      "tdr_cost_pct_rr": 0.36,
+      "land_benchmark_rr_multiple": 1.30
+    },
+    "greenfield_defaults": {
+      "land_stamp_duty_pct": 0.07,
+      "jda_stamp_duty_pct": 0.05,
+      "jv_revenue_share_pct": 0.26,
+      "jv_area_share_pct": 0.30,
+      "jv_deposit_pct_of_land": 0.06
+    },
+    "redevelopment_norms": {
+      "default_extra_area_pct": 0.28,
+      "default_corpus_per_sqft_carpet": 700,
+      "default_monthly_rent_per_sqft": 52,
+      "default_rent_escalation_pa": 0.06,
+      "default_upfront_rent_deposit_months": 12,
+      "default_shifting_brokerage_per_member": 100000,
+      "rehab_paaa_stamp_duty_pct": 0.05,
+      "rehab_efficiency": 0.72
+    },
+    "cost_and_finance_defaults": {
+      "hard_cost_sale_res_sqft_bua": 3100,
+      "hard_cost_rehab_res_sqft_bua": 2700,
+      "hard_cost_comm_sqft_bua": 3500,
+      "soft_cost_pct_of_hard": 0.10,
+      "approval_other_fees_sqft_bua": 240,
+      "marketing_sales_pct_of_rev": 0.035,
+      "debt_to_cost_ratio": 0.45,
+      "interest_rate_pa": 0.12,
+      "discount_rate_wacc_pa": 0.145
+    }
+  }
+}

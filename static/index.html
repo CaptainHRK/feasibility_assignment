@@ -1,0 +1,2032 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PropFeas AI — Real Estate Financial Feasibility Tool</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Top App Header -->
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-30">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
+      <div class="flex items-center gap-3">
+        <div class="w-9 h-9 rounded-lg bg-blue-900 text-white flex items-center justify-center font-bold text-sm shadow-sm">
+          PF
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <h1 class="text-sm sm:text-base font-bold text-slate-900 leading-tight">PropFeas AI</h1>
+            <span class="hidden sm:inline-flex items-center px-2 py-0.5 rounded text-[11px] font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200">
+              Full Feasibility Prototype · S1–S6
+            </span>
+          </div>
+          <p class="text-[11px] text-slate-500 hidden sm:block">Real Estate Financial Feasibility · IGR &amp; RERA Grounded</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 sm:gap-3">
+        <!-- Sample Deal Presets -->
+        <div class="hidden lg:flex items-center gap-1.5 bg-slate-50 border border-slate-200 rounded-lg px-2 py-1">
+          <span class="text-[11px] font-medium text-slate-500 mr-1">Presets:</span>
+          <button type="button" data-preset="bandra_redev" class="preset-btn text-xs font-medium px-2 py-1 rounded hover:bg-white hover:shadow-sm text-slate-700 transition">Bandra Redev</button>
+          <button type="button" data-preset="thane_jv" class="preset-btn text-xs font-medium px-2 py-1 rounded hover:bg-white hover:shadow-sm text-slate-700 transition">Thane JV</button>
+          <button type="button" data-preset="kothrud_outright" class="preset-btn text-xs font-medium px-2 py-1 rounded hover:bg-white hover:shadow-sm text-slate-700 transition">Kothrud Outright</button>
+        </div>
+
+        <!-- Architecture & Logic Button -->
+        <button id="btnOpenMethodology" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700 transition">
+          <svg class="w-3.5 h-3.5 text-indigo-700" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+          Architecture &amp; Logic
+        </button>
+
+        <!-- Inspect Data Button -->
+        <button id="btnOpenExplorer" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700 transition">
+          <svg class="w-3.5 h-3.5 text-blue-700" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 7v10c0 2.21 3.582 4 8 4s8-1.79 8-4V7M4 7c0 2.21 3.582 4 8 4s8-1.79 8-4M4 7c0-2.21 3.582-4 8-4s8 1.79 8 4m0 5c0 2.21-3.582 4-8 4s-8-1.79-8-4"/></svg>
+          IGR &amp; RERA Data
+        </button>
+
+        <!-- Groq Status Pill -->
+        <div id="groqStatusPill" class="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-slate-100 text-[11px] font-medium text-slate-600">
+          <span id="groqStatusDot" class="w-2 h-2 rounded-full bg-slate-400"></span>
+          <span id="groqStatusText">Checking AI...</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- 6-Section Guided Stepper -->
+    <div class="bg-slate-50/80 border-t border-slate-200">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 py-2 flex items-center gap-2 overflow-x-auto">
+        <button type="button" id="stepBtn1" class="step-item active cursor-pointer" data-step="1">
+          <span class="step-num">1</span>
+          <span>Site &amp; Baseline</span>
+        </button>
+        <span class="text-slate-300 text-xs">›</span>
+        <button type="button" id="stepBtn2" class="step-item upcoming hover:bg-slate-100 cursor-pointer" data-step="2">
+          <span class="step-num">2</span>
+          <span>FSI &amp; Entitlements</span>
+        </button>
+        <span class="text-slate-300 text-xs">›</span>
+        <button type="button" id="stepBtn3" class="step-item upcoming hover:bg-slate-100 cursor-pointer" data-step="3">
+          <span class="step-num">3</span>
+          <span>Product Mix</span>
+        </button>
+        <span class="text-slate-300 text-xs">›</span>
+        <button type="button" id="stepBtn4" class="step-item upcoming hover:bg-slate-100 cursor-pointer" data-step="4">
+          <span class="step-num">4</span>
+          <span>Costs &amp; Outflows</span>
+        </button>
+        <span class="text-slate-300 text-xs">›</span>
+        <button type="button" id="stepBtn5" class="step-item upcoming hover:bg-slate-100 cursor-pointer" data-step="5">
+          <span class="step-num">5</span>
+          <span>Revenue &amp; Financing</span>
+        </button>
+        <span class="text-slate-300 text-xs">›</span>
+        <button type="button" id="stepBtn6" class="step-item upcoming hover:bg-slate-100 cursor-pointer" data-step="6">
+          <span class="step-num">6</span>
+          <span>Feasibility &amp; AI Memo</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Toast Banner -->
+  <div id="toastBanner" class="hidden fixed bottom-5 right-5 z-50 max-w-md bg-slate-900 text-white text-xs font-medium px-4 py-3 rounded-lg shadow-lg border border-slate-700 flex items-center gap-2.5">
+    <span id="toastMessage"></span>
+  </div>
+
+  <!-- Main Workspace -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 space-y-5">
+
+    <!-- SECTION 1 VIEW -->
+    <div id="section1View" class="space-y-5">
+
+    <!-- AI Quick-Fill Intake Banner -->
+    <section class="bg-white border border-purple-200 rounded-xl shadow-sm overflow-hidden">
+      <div class="bg-gradient-to-r from-purple-50 via-indigo-50/70 to-white px-5 py-3.5 flex flex-wrap items-center justify-between gap-3 border-b border-purple-100">
+        <div class="flex items-center gap-2.5">
+          <span class="inline-flex items-center justify-center w-7 h-7 rounded-lg bg-purple-700 text-white text-xs font-bold">AI</span>
+          <div>
+            <h2 class="text-sm font-bold text-slate-900">Quick-Fill Site Brief <span class="text-xs font-medium text-purple-700">(Groq LLM Intake)</span></h2>
+            <p class="text-xs text-slate-600">Paste a raw site note or broker pitch to auto-populate Section 1, then review &amp; refine below.</p>
+          </div>
+        </div>
+        <button id="btnToggleAiBar" type="button" class="text-xs font-semibold text-purple-700 hover:text-purple-900 px-2.5 py-1 rounded hover:bg-purple-100/60 transition">
+          Hide
+        </button>
+      </div>
+
+      <div id="aiBarBody" class="p-4 sm:px-5 space-y-3">
+        <div class="flex flex-col sm:flex-row gap-3">
+          <textarea id="aiBriefInput" rows="2" class="form-input flex-1 text-sm resize-none" placeholder="e.g., 2,400 sqm society redevelopment plot on 18.3m road in Bandra West, 28 members with 21,500 sqft existing carpet, residential"></textarea>
+          <div class="flex flex-col sm:flex-row gap-2 shrink-0">
+            <button id="btnParseBrief" type="button" class="inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 rounded-lg bg-purple-700 hover:bg-purple-800 text-white text-xs font-semibold shadow-sm transition">
+              <svg id="aiParseIcon" class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
+              <span id="aiParseBtnText">Fill Section 1</span>
+            </button>
+            <button id="btnQuickAnalyze" type="button" class="inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold shadow-sm transition">
+              <span id="quickAnalyzeBtnText">Instant Quick-Analysis →</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+          <div class="flex flex-wrap items-center gap-1.5">
+            <span class="text-slate-500 font-medium">Try prompt:</span>
+            <button type="button" class="sample-prompt-btn px-2 py-0.5 rounded bg-slate-100 hover:bg-slate-200 text-slate-700 transition" data-prompt="2,400 sqm society redevelopment plot in Bandra West on 18.3m road, 28 members with 21,500 sqft existing carpet, residential">Bandra 28-member Redev</button>
+            <button type="button" class="sample-prompt-btn px-2 py-0.5 rounded bg-slate-100 hover:bg-slate-200 text-slate-700 transition" data-prompt="6,500 sqm greenfield mixed-use parcel on 24m road on Pokhran Road Thane West under JV 28% revenue share">Thane 6,500 sqm JV</button>
+            <button type="button" class="sample-prompt-btn px-2 py-0.5 rounded bg-slate-100 hover:bg-slate-200 text-slate-700 transition" data-prompt="2,200 sqm residential society redevelopment in Kothrud Pune on 15m road with 26 members and 16,900 sqft carpet">Kothrud Redev</button>
+          </div>
+          <div id="aiParseStatus" class="text-xs text-slate-500 hidden"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Two-Column Guided Workspace -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+      <!-- Left Column: Section 1 Inputs -->
+      <div class="lg:col-span-7 xl:col-span-8 space-y-5">
+
+        <!-- Card 1: Development Scenario & Micro-Market -->
+        <section class="bg-white border border-slate-200 rounded-xl shadow-sm p-5 space-y-5">
+          <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+            <div>
+              <span class="text-[11px] font-bold uppercase tracking-wider text-blue-700">Step 1.1</span>
+              <h3 class="text-base font-bold text-slate-900">Development Scenario &amp; Micro-Market</h3>
+            </div>
+            <span class="text-xs text-slate-500"><span class="text-rose-600 font-bold">*</span> Required</span>
+          </div>
+
+          <!-- Scenario Track Toggle -->
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-2">
+              Development Track <span class="text-rose-600">*</span>
+              <span id="badge_scenario" class="badge badge-user ml-1.5">User Input</span>
+            </label>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <button type="button" id="cardTrackGreenfield" class="option-card" data-scenario="greenfield">
+                <div class="flex items-center justify-between mb-1">
+                  <span class="text-sm font-bold text-slate-900">Track 1: Greenfield</span>
+                  <span class="text-[11px] font-semibold px-2 py-0.5 rounded bg-emerald-50 text-emerald-700">Fresh Land</span>
+                </div>
+                <p class="text-xs text-slate-600 leading-relaxed">New land acquisition via Outright Purchase or JV/JDA. Full permissible FSI monetized for sale.</p>
+              </button>
+
+              <button type="button" id="cardTrackRedevelopment" class="option-card active" data-scenario="redevelopment">
+                <div class="flex items-center justify-between mb-1">
+                  <span class="text-sm font-bold text-slate-900">Track 2: Redevelopment</span>
+                  <span class="text-[11px] font-semibold px-2 py-0.5 rounded bg-blue-50 text-blue-700">Society / Brownfield</span>
+                </div>
+                <p class="text-xs text-slate-600 leading-relaxed">Existing members/tenants, free extra area, corpus &amp; transit rent, plus incentive FSI.</p>
+              </button>
+            </div>
+          </div>
+
+          <!-- Micro-Market Selector -->
+          <div>
+            <label for="locationSelect" class="block text-xs font-semibold text-slate-700 mb-2">
+              Micro-Market &amp; Regulatory Jurisdiction <span class="text-rose-600">*</span>
+              <span id="badge_location_id" class="badge badge-user ml-1.5">User Input</span>
+            </label>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5" id="locationCards">
+              <button type="button" class="option-card active" data-loc="MUM_BANDRA_W">
+                <div class="text-sm font-bold text-slate-900">Bandra West</div>
+                <div class="text-[11px] text-slate-500 mt-0.5">Mumbai · DCPR 2034</div>
+              </button>
+              <button type="button" class="option-card" data-loc="MMR_THANE_W">
+                <div class="text-sm font-bold text-slate-900">Thane West</div>
+                <div class="text-[11px] text-slate-500 mt-0.5">Pokhran Rd 2 · UDCPR</div>
+              </button>
+              <button type="button" class="option-card" data-loc="PUN_KOTHRUD">
+                <div class="text-sm font-bold text-slate-900">Kothrud</div>
+                <div class="text-[11px] text-slate-500 mt-0.5">Pune · UDCPR</div>
+              </button>
+            </div>
+          </div>
+        </section>
+
+        <!-- Card 2: Plot Geometry & Regulatory Classification -->
+        <section class="bg-white border border-slate-200 rounded-xl shadow-sm p-5 space-y-5">
+          <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+            <div>
+              <span class="text-[11px] font-bold uppercase tracking-wider text-blue-700">Step 1.2</span>
+              <h3 class="text-base font-bold text-slate-900">Plot Geometry &amp; Regulatory Classification</h3>
+            </div>
+            <span class="text-xs text-slate-500">Drives FSI &amp; TDR ceilings</span>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <!-- Project Name -->
+            <div class="sm:col-span-2">
+              <label for="projectName" class="block text-xs font-semibold text-slate-700 mb-1.5">
+                Project / Site Reference Name <span class="text-slate-400 font-normal">(Optional)</span>
+                <span id="badge_project_name" class="badge badge-reg ml-1.5">Auto Label</span>
+              </label>
+              <input id="projectName" type="text" class="form-input" placeholder="e.g., Bandra West Society Redevelopment Site" />
+            </div>
+
+            <!-- Plot Area with unit toggle -->
+            <div>
+              <div class="flex items-center justify-between mb-1.5">
+                <label for="plotAreaInput" class="text-xs font-semibold text-slate-700">
+                  Plot Area <span class="text-rose-600">*</span>
+                  <span id="badge_plot_area" class="badge badge-user ml-1">User Input</span>
+                </label>
+                <div class="inline-flex rounded-md border border-slate-300 overflow-hidden text-[11px] font-semibold">
+                  <button type="button" id="unitSqmBtn" class="px-2 py-0.5 bg-blue-800 text-white">sq. m.</button>
+                  <button type="button" id="unitSqftBtn" class="px-2 py-0.5 bg-white text-slate-600 hover:bg-slate-50">sq. ft.</button>
+                </div>
+              </div>
+              <input id="plotAreaInput" type="number" min="1" step="any" class="form-input tabular-nums" value="2400" />
+              <p id="plotAreaConversion" class="text-[11px] text-slate-500 mt-1 tabular-nums">
+                = 25,833 sq. ft. · 0.593 Acres
+              </p>
+            </div>
+
+            <!-- Zoning / Land Use -->
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1.5">
+                Zoning / Land Use <span class="text-rose-600">*</span>
+                <span id="badge_zoning" class="badge badge-user ml-1">User Input</span>
+              </label>
+              <div class="grid grid-cols-3 gap-1.5">
+                <button type="button" class="pill-btn active" data-zoning="Residential">Residential</button>
+                <button type="button" class="pill-btn" data-zoning="Mixed">Mixed</button>
+                <button type="button" class="pill-btn" data-zoning="Commercial">Commercial</button>
+              </div>
+              <p id="zoningHint" class="text-[11px] text-slate-500 mt-1.5">
+                Residential fungible cap applies; RERA &amp; IGR residential comps prioritized.
+              </p>
+            </div>
+          </div>
+
+          <!-- Abutting Road Width -->
+          <div>
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-1.5">
+              <label for="roadWidthInput" class="text-xs font-semibold text-slate-700">
+                Abutting Road Width (meters) <span class="text-rose-600">*</span>
+                <span id="badge_road_width" class="badge badge-user ml-1">User Input</span>
+              </label>
+              <span id="roadSlabLabel" class="text-[11px] font-semibold text-blue-700 bg-blue-50 px-2 py-0.5 rounded">
+                Slab: 18m to &lt;24m
+              </span>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-2">
+              <div class="flex flex-wrap gap-1.5">
+                <button type="button" class="pill-btn road-pill" data-road="6">6m (&lt;9m)</button>
+                <button type="button" class="pill-btn road-pill" data-road="9">9m</button>
+                <button type="button" class="pill-btn road-pill" data-road="12">12m</button>
+                <button type="button" class="pill-btn road-pill" data-road="15">15m</button>
+                <button type="button" class="pill-btn road-pill active" data-road="18.3">18.3m</button>
+                <button type="button" class="pill-btn road-pill" data-road="24">24m+</button>
+              </div>
+              <div class="w-28">
+                <input id="roadWidthInput" type="number" min="1" max="100" step="0.1" class="form-input tabular-nums text-center" value="18.3" />
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Card 3A: Track 1 — Greenfield Acquisition Structure -->
+        <section id="branchGreenfield" class="hidden bg-white border border-slate-200 rounded-xl shadow-sm p-5 space-y-5">
+          <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+            <div>
+              <span class="text-[11px] font-bold uppercase tracking-wider text-emerald-700">Step 1.3 · Track 1 (Greenfield)</span>
+              <h3 class="text-base font-bold text-slate-900">Land Acquisition Structure</h3>
+            </div>
+            <span class="badge badge-igr">IGR RR Linked</span>
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-2">
+              Acquisition Model <span class="text-rose-600">*</span>
+              <span id="badge_acq_structure" class="badge badge-user ml-1">User Input</span>
+            </label>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+              <button type="button" class="option-card active" data-acq="outright">
+                <div class="text-xs font-bold text-slate-900">Outright Purchase</div>
+                <div class="text-[11px] text-slate-500 mt-0.5">100% upfront land cost + stamp duty</div>
+              </button>
+              <button type="button" class="option-card" data-acq="jv_revenue_share">
+                <div class="text-xs font-bold text-slate-900">JV Revenue Share</div>
+                <div class="text-[11px] text-slate-500 mt-0.5">Deposit + % share of gross sales</div>
+              </button>
+              <button type="button" class="option-card" data-acq="jv_area_share">
+                <div class="text-xs font-bold text-slate-900">JV Area Share</div>
+                <div class="text-[11px] text-slate-500 mt-0.5">Deposit + % of saleable carpet</div>
+              </button>
+            </div>
+          </div>
+
+          <!-- Outright Inputs -->
+          <div id="acqOutrightFields" class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <div class="flex items-center justify-between mb-1.5">
+                <label for="landCostCr" class="text-xs font-semibold text-slate-700">
+                  Land Cost (₹ Crores)
+                  <span id="badge_land_cost" class="badge badge-igr ml-1">IGR Benchmark</span>
+                </label>
+                <button type="button" id="btnResetLandBenchmark" class="text-[11px] font-semibold text-blue-700 hover:underline">
+                  Use IGR Benchmark
+                </button>
+              </div>
+              <input id="landCostCr" type="number" min="0" step="0.1" class="form-input tabular-nums" />
+              <p id="landBenchmarkHint" class="text-[11px] text-slate-500 mt-1 tabular-nums"></p>
+            </div>
+
+            <div>
+              <label for="landStampDutyPct" class="block text-xs font-semibold text-slate-700 mb-1.5">
+                Stamp Duty &amp; Reg (%)
+                <span class="badge badge-igr ml-1">IGR Default</span>
+              </label>
+              <input id="landStampDutyPct" type="number" min="0" max="15" step="0.1" class="form-input tabular-nums" value="6" />
+              <p id="landEffectiveSummary" class="text-[11px] text-slate-500 mt-1 tabular-nums"></p>
+            </div>
+          </div>
+
+          <!-- JV Inputs -->
+          <div id="acqJvFields" class="hidden grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label for="landownerSharePct" class="block text-xs font-semibold text-slate-700 mb-1.5">
+                <span id="lblLandownerShare">Landowner Revenue Share (%)</span>
+                <span id="badge_jv_share" class="badge badge-reg ml-1">Market Norm</span>
+              </label>
+              <input id="landownerSharePct" type="number" min="5" max="70" step="0.5" class="form-input tabular-nums" value="30" />
+              <p class="text-[11px] text-slate-500 mt-1">Developer retains remaining share with zero outright land outflow.</p>
+            </div>
+
+            <div>
+              <label for="refundableDepositCr" class="block text-xs font-semibold text-slate-700 mb-1.5">
+                Refundable Security Deposit (₹ Cr)
+                <span class="badge badge-reg ml-1">Market Norm</span>
+              </label>
+              <input id="refundableDepositCr" type="number" min="0" step="0.1" class="form-input tabular-nums" />
+              <p class="text-[11px] text-slate-500 mt-1">Paid upfront at Q0; refunded from collections.</p>
+            </div>
+          </div>
+        </section>
+
+        <!-- Card 3B: Track 2 — Redevelopment Existing Structure Baseline -->
+        <section id="branchRedevelopment" class="bg-white border border-slate-200 rounded-xl shadow-sm p-5 space-y-5">
+          <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+            <div>
+              <span class="text-[11px] font-bold uppercase tracking-wider text-blue-700">Step 1.3 · Track 2 (Redevelopment)</span>
+              <h3 class="text-base font-bold text-slate-900">Existing Society &amp; Member Baseline</h3>
+            </div>
+            <span class="badge badge-reg">Rehab Density Check</span>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <div>
+              <label for="existingMembersInput" class="block text-xs font-semibold text-slate-700 mb-1.5">
+                Existing Members / Tenants <span class="text-rose-600">*</span>
+                <span id="badge_members" class="badge badge-user ml-1">User Input</span>
+              </label>
+              <input id="existingMembersInput" type="number" min="1" step="1" class="form-input tabular-nums" value="28" />
+            </div>
+
+            <div>
+              <label for="existingCarpetInput" class="block text-xs font-semibold text-slate-700 mb-1.5">
+                Existing Carpet Area (sq. ft.) <span class="text-rose-600">*</span>
+                <span id="badge_carpet" class="badge badge-user ml-1">User Input</span>
+              </label>
+              <input id="existingCarpetInput" type="number" min="1" step="10" class="form-input tabular-nums" value="21500" />
+            </div>
+
+            <div>
+              <label for="societyCategory" class="block text-xs font-semibold text-slate-700 mb-1.5">
+                Building Category <span class="text-slate-400 font-normal">(Opt.)</span>
+              </label>
+              <select id="societyCategory" class="form-input">
+                <option value="Standard CHSL">Standard CHSL</option>
+                <option value="Old / Dilapidated (>30 yrs)">Old / Dilapidated (&gt;30 yrs)</option>
+                <option value="Tenanted / Cessed">Tenanted / Cessed</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Live Density Sanity Strip -->
+          <div class="bg-slate-50 border border-slate-200 rounded-lg p-3.5 grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
+            <div>
+              <div class="text-slate-500">Avg. Carpet / Member</div>
+              <div id="metricAvgMemberCarpet" class="font-bold text-slate-900 text-sm tabular-nums mt-0.5">—</div>
+            </div>
+            <div>
+              <div class="text-slate-500">Existing Consumed FSI</div>
+              <div id="metricExistingFsi" class="font-bold text-slate-900 text-sm tabular-nums mt-0.5">—</div>
+            </div>
+            <div>
+              <div class="text-slate-500" id="lblExtraAreaAssumed">Est. Rehab FSI (w/ 35% extra)</div>
+              <div id="metricEstRehabFsi" class="font-bold text-slate-900 text-sm tabular-nums mt-0.5">—</div>
+            </div>
+            <div>
+              <div class="text-slate-500">Free-Sale Headroom</div>
+              <div id="metricHeadroomBadge" class="mt-0.5">—</div>
+            </div>
+          </div>
+        </section>
+
+      </div>
+
+      <!-- Right Sticky Column: Live Market Intelligence & Section 1 Checkpoint -->
+      <aside class="lg:col-span-5 xl:col-span-4 space-y-4 lg:sticky lg:top-28">
+
+        <!-- Regulatory & FSI Ceiling Preview -->
+        <div class="bg-white border border-slate-200 rounded-xl shadow-sm p-4 space-y-3">
+          <div class="flex items-center justify-between">
+            <h4 class="text-xs font-bold uppercase tracking-wider text-slate-700">Regulatory FSI Ceiling Preview</h4>
+            <span id="cpRegimeBadge" class="badge badge-reg">DCPR 2034</span>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2.5 bg-slate-50 rounded-lg p-3 border border-slate-100">
+            <div>
+              <div class="text-[11px] text-slate-500">Max Potential FSI</div>
+              <div id="cpMaxFsi" class="text-xl font-bold text-blue-900 tabular-nums">—</div>
+            </div>
+            <div>
+              <div class="text-[11px] text-slate-500">Est. Max Permissible BUA</div>
+              <div id="cpMaxBua" class="text-lg font-bold text-slate-900 tabular-nums">—</div>
+            </div>
+          </div>
+
+          <div class="space-y-1.5 text-xs tabular-nums">
+            <div class="flex justify-between text-slate-600">
+              <span>Base FSI</span>
+              <span id="cpBaseFsi" class="font-semibold text-slate-900">—</span>
+            </div>
+            <div class="flex justify-between text-slate-600">
+              <span id="cpPaidLabel">Incentive / Paid FSI</span>
+              <span id="cpPaidFsi" class="font-semibold text-slate-900">—</span>
+            </div>
+            <div class="flex justify-between text-slate-600">
+              <span>Max TDR Loading (<span id="cpRoadSlab">—</span>)</span>
+              <span id="cpTdrFsi" class="font-semibold text-slate-900">—</span>
+            </div>
+            <div class="flex justify-between text-slate-600">
+              <span>Fungible / Ancillary (<span id="cpFungiblePct">—</span>)</span>
+              <span id="cpFungibleFsi" class="font-semibold text-slate-900">—</span>
+            </div>
+          </div>
+
+          <!-- Branch specific checkpoint summary -->
+          <div id="cpBranchSummary" class="pt-2 border-t border-slate-100 text-xs"></div>
+        </div>
+
+        <!-- IGR Benchmark Card -->
+        <div class="bg-white border border-slate-200 rounded-xl shadow-sm p-4 space-y-3">
+          <div class="flex items-center justify-between">
+            <div>
+              <h4 class="text-xs font-bold uppercase tracking-wider text-slate-700">IGR Market Benchmarks</h4>
+              <p id="igrTxnSub" class="text-[11px] text-slate-500">70 registered transactions (2025–2026)</p>
+            </div>
+            <span class="badge badge-igr">IGR Derived</span>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2.5 text-xs tabular-nums">
+            <div class="bg-emerald-50/70 border border-emerald-100 rounded-lg p-2.5">
+              <div class="text-[11px] text-emerald-800">Primary Sale Median</div>
+              <div id="igrPrimaryMed" class="text-base font-bold text-emerald-950 mt-0.5">—</div>
+              <div id="igrPrimaryIqr" class="text-[10px] text-emerald-700 mt-0.5">IQR: —</div>
+            </div>
+            <div class="bg-slate-50 border border-slate-200 rounded-lg p-2.5">
+              <div class="text-[11px] text-slate-600">Q4-26 Ready Reckoner</div>
+              <div id="igrRrRate" class="text-base font-bold text-slate-900 mt-0.5">—</div>
+              <div id="igrRrMultiple" class="text-[10px] text-slate-500 mt-0.5">Market / RR: —</div>
+            </div>
+          </div>
+
+          <div class="flex items-center justify-between text-xs pt-1 tabular-nums">
+            <span class="text-slate-600">Resale Median: <strong id="igrResaleMed" class="text-slate-900">—</strong></span>
+            <span class="text-slate-600">YoY Escalation: <strong id="igrYoyEsc" class="text-emerald-700">—</strong></span>
+          </div>
+
+          <!-- Mini Quarterly Trend Sparkline -->
+          <div class="pt-1">
+            <div class="flex justify-between text-[10px] text-slate-400 mb-1">
+              <span>Primary Rate Trend (2025-Q1 → 2026-Q4)</span>
+              <span id="igrCommMed" class="text-slate-500">Retail: —</span>
+            </div>
+            <div id="igrSparkline" class="h-12 w-full bg-slate-50 rounded border border-slate-100 flex items-center justify-center px-2"></div>
+          </div>
+
+          <button type="button" id="btnViewIgrComps" class="w-full py-1.5 rounded-lg border border-slate-200 hover:bg-slate-50 text-xs font-semibold text-blue-700 transition">
+            Inspect Local IGR Transactions →
+          </button>
+        </div>
+
+        <!-- RERA Supply & Absorption Card -->
+        <div class="bg-white border border-slate-200 rounded-xl shadow-sm p-4 space-y-3">
+          <div class="flex items-center justify-between">
+            <div>
+              <h4 class="text-xs font-bold uppercase tracking-wider text-slate-700">RERA Supply &amp; Velocity</h4>
+              <p id="reraSub" class="text-[11px] text-slate-500">5 active MahaRERA projects</p>
+            </div>
+            <span class="badge badge-rera">RERA Derived</span>
+          </div>
+
+          <div class="grid grid-cols-3 gap-2 text-center tabular-nums">
+            <div class="bg-cyan-50/60 border border-cyan-100 rounded-lg p-2">
+              <div class="text-[10px] text-cyan-800">Efficiency</div>
+              <div id="reraEff" class="text-sm font-bold text-cyan-950 mt-0.5">—</div>
+            </div>
+            <div class="bg-cyan-50/60 border border-cyan-100 rounded-lg p-2">
+              <div class="text-[10px] text-cyan-800">Qtr Absorption</div>
+              <div id="reraAbs" class="text-sm font-bold text-cyan-950 mt-0.5">—</div>
+            </div>
+            <div class="bg-cyan-50/60 border border-cyan-100 rounded-lg p-2">
+              <div class="text-[10px] text-cyan-800">Avg Duration</div>
+              <div id="reraDur" class="text-sm font-bold text-cyan-950 mt-0.5">—</div>
+            </div>
+          </div>
+
+          <button type="button" id="btnViewReraComps" class="w-full py-1.5 rounded-lg border border-slate-200 hover:bg-slate-50 text-xs font-semibold text-cyan-800 transition">
+            Inspect Local RERA Comps →
+          </button>
+        </div>
+
+        <!-- Groq AI Site Sanity Check Card -->
+        <div class="bg-white border border-purple-200 rounded-xl shadow-sm p-4 space-y-3">
+          <div class="flex items-center justify-between">
+            <h4 class="text-xs font-bold uppercase tracking-wider text-purple-900">AI Site Sanity Check</h4>
+            <span id="aiVerdictBadge" class="hidden badge"></span>
+          </div>
+
+          <div id="aiPrecheckBody" class="text-xs text-slate-600 leading-relaxed space-y-2">
+            <p class="text-slate-500">Run a Groq-powered Investment Committee pre-check on your Section 1 inputs against local IGR &amp; RERA comps.</p>
+          </div>
+
+          <button id="btnRunPrecheck" type="button" class="w-full inline-flex items-center justify-center gap-1.5 py-2 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold transition">
+            <svg class="w-3.5 h-3.5 text-purple-300" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z"/></svg>
+            <span id="precheckBtnText">Run Groq Site Sanity Check</span>
+          </button>
+        </div>
+
+        <!-- Warnings + Validation & CTA -->
+        <div class="bg-white border border-slate-200 rounded-xl shadow-sm p-4 space-y-3">
+          <div id="warningsBox" class="hidden space-y-1.5"></div>
+          <div id="errorsBox" class="hidden space-y-1"></div>
+
+          <button id="btnLockSection1" type="button" class="w-full py-2.5 px-4 rounded-lg bg-blue-800 hover:bg-blue-900 text-white text-sm font-semibold shadow-sm transition flex items-center justify-center gap-2">
+            <span>Save &amp; Proceed to Section 2</span>
+            <span>→</span>
+          </button>
+          <p id="savedStateNote" class="hidden text-[11px] text-emerald-700 font-medium text-center"></p>
+        </div>
+
+      </aside>
+    </div>
+    </div><!-- /#section1View -->
+
+    <!-- SECTION 2 VIEW -->
+    <div id="section2View" class="hidden space-y-5">
+      <!-- Locked Section 1 Context Strip -->
+      <section class="bg-white border border-slate-200 rounded-xl shadow-sm px-5 py-3.5 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex flex-wrap items-center gap-2.5 text-xs">
+          <span class="inline-flex items-center px-2 py-0.5 rounded bg-blue-900 text-white font-semibold">Section 1 Baseline</span>
+          <span id="s2ContextSummary" class="font-medium text-slate-700 tabular-nums">—</span>
+        </div>
+        <div class="flex items-center gap-2">
+          <button id="btnBackToS1" type="button" class="px-3 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700 transition">
+            ← Edit Section 1
+          </button>
+          <button id="btnResetS2Defaults" type="button" class="px-3 py-1.5 rounded-lg border border-blue-200 bg-blue-50 hover:bg-blue-100 text-xs font-semibold text-blue-800 transition">
+            Reset to Reg Defaults
+          </button>
+        </div>
+      </section>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        <!-- Left Column: Section 2 Inputs -->
+        <div class="lg:col-span-7 xl:col-span-8 space-y-5">
+
+          <!-- Card 2.1: Regulatory FSI & TDR Stack -->
+          <section class="bg-white border border-slate-200 rounded-xl shadow-sm p-5 space-y-5">
+            <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
+              <div>
+                <span class="text-[11px] font-bold uppercase tracking-wider text-blue-700">Step 2.1</span>
+                <h3 class="text-base font-bold text-slate-900">Regulatory FSI &amp; TDR Stack</h3>
+              </div>
+              <div class="flex items-center gap-2">
+                <span id="s2RegimeTag" class="badge badge-reg">DCPR 2034</span>
+                <span id="s2RoadSlabTag" class="badge badge-user">18m to &lt;24m</span>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <!-- Base FSI -->
+              <div>
+                <div class="flex items-center justify-between mb-1.5">
+                  <label for="s2BaseFsi" class="text-xs font-semibold text-slate-700">
+                    Base FSI / FAR <span class="badge badge-reg ml-1">Reg Default</span>
+                  </label>
+                  <span id="capBaseFsi" class="text-[11px] text-slate-500 tabular-nums">Default: 1.00</span>
+                </div>
+                <input id="s2BaseFsi" type="number" min="0.1" max="5" step="0.05" class="form-input tabular-nums" />
+              </div>
+
+              <!-- Redevelopment Incentive FSI (Track 2 only) -->
+              <div id="s2IncentiveGroup">
+                <div class="flex items-center justify-between mb-1.5">
+                  <label for="s2IncentiveFsi" class="text-xs font-semibold text-slate-700">
+                    Incentive FSI (DCR/UDCPR) <span class="badge badge-reg ml-1">Redev Norm</span>
+                  </label>
+                  <span id="capIncentiveFsi" class="text-[11px] text-slate-500 tabular-nums">Cap: 0.65</span>
+                </div>
+                <div class="flex items-center gap-2.5">
+                  <input id="s2IncentiveRange" type="range" min="0" max="1.5" step="0.05" class="flex-1 accent-blue-800" />
+                  <input id="s2IncentiveFsi" type="number" min="0" max="3" step="0.05" class="form-input w-20 tabular-nums text-center" />
+                </div>
+              </div>
+
+              <!-- Premium / Paid FSI -->
+              <div>
+                <div class="flex items-center justify-between mb-1.5">
+                  <label for="s2PaidFsi" class="text-xs font-semibold text-slate-700">
+                    <span id="s2PaidLabel">Premium / Paid FSI</span>
+                    <span class="badge badge-reg ml-1">Slab Cap</span>
+                  </label>
+                  <span id="capPaidFsi" class="text-[11px] text-slate-500 tabular-nums">Cap: 0.50</span>
+                </div>
+                <div class="flex items-center gap-2.5">
+                  <input id="s2PaidRange" type="range" min="0" max="1.5" step="0.05" class="flex-1 accent-blue-800" />
+                  <input id="s2PaidFsi" type="number" min="0" max="3" step="0.05" class="form-input w-20 tabular-nums text-center" />
+                </div>
+              </div>
+
+              <!-- TDR Loading -->
+              <div>
+                <div class="flex items-center justify-between mb-1.5">
+                  <label for="s2TdrFsi" class="text-xs font-semibold text-slate-700">
+                    TDR Loading (FSI) <span class="badge badge-reg ml-1">Slab Cap</span>
+                  </label>
+                  <span id="capTdrFsi" class="text-[11px] text-slate-500 tabular-nums">Cap: 0.90</span>
+                </div>
+                <div class="flex items-center gap-2.5">
+                  <input id="s2TdrRange" type="range" min="0" max="2.0" step="0.05" class="flex-1 accent-blue-800" />
+                  <input id="s2TdrFsi" type="number" min="0" max="3" step="0.05" class="form-input w-20 tabular-nums text-center" />
+                </div>
+              </div>
+
+              <!-- Fungible / Ancillary FSI % -->
+              <div class="sm:col-span-2">
+                <div class="flex items-center justify-between mb-1.5">
+                  <label for="s2FungiblePct" class="text-xs font-semibold text-slate-700">
+                    Ancillary / Fungible FSI (%) <span class="badge badge-reg ml-1">Zoning Cap</span>
+                  </label>
+                  <span id="capFungiblePct" class="text-[11px] text-slate-500 tabular-nums">Cap: 35.0%</span>
+                </div>
+                <div class="flex items-center gap-3">
+                  <input id="s2FungibleRange" type="range" min="0" max="90" step="1" class="flex-1 accent-blue-800" />
+                  <input id="s2FungiblePct" type="number" min="0" max="100" step="0.5" class="form-input w-24 tabular-nums text-center" />
+                </div>
+              </div>
+            </div>
+
+            <!-- Rehab Concessional Fungible Toggle -->
+            <div id="s2ConcessionalBox" class="bg-blue-50/70 border border-blue-100 rounded-lg p-3 flex items-start gap-2.5">
+              <input id="s2RehabConcessional" type="checkbox" checked class="mt-0.5 h-4 w-4 rounded border-slate-300 text-blue-800" />
+              <label for="s2RehabConcessional" class="text-xs text-slate-700 leading-relaxed cursor-pointer">
+                <strong class="text-slate-900">Apply Concessional Fungible Rule on Rehab Component:</strong> Under local DCR/UDCPR redevelopment norms, fungible FSI attributable to member rehab area carries ₹0 statutory premium; premium applies only on the Developer Sale share.
+              </label>
+            </div>
+
+            <!-- Statutory Unit Rate Strip (IGR RR Linked) -->
+            <div class="bg-slate-50 border border-slate-200 rounded-lg p-3.5 grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs tabular-nums">
+              <div>
+                <div class="text-slate-500">Blended IGR RR Rate</div>
+                <div id="s2RateRr" class="font-bold text-slate-900 mt-0.5">—</div>
+              </div>
+              <div>
+                <div class="text-slate-500">Paid FSI Rate</div>
+                <div id="s2RatePaid" class="font-bold text-slate-900 mt-0.5">—</div>
+              </div>
+              <div>
+                <div class="text-slate-500">TDR Market Rate</div>
+                <div id="s2RateTdr" class="font-bold text-slate-900 mt-0.5">—</div>
+              </div>
+              <div>
+                <div class="text-slate-500">Sale Fungible Rate</div>
+                <div id="s2RateFungible" class="font-bold text-slate-900 mt-0.5">—</div>
+              </div>
+            </div>
+          </section>
+
+          <!-- Card 2.2: Member Entitlements & Rehab Commitments (Track 2 Only) -->
+          <section id="s2MemberCard" class="bg-white border border-slate-200 rounded-xl shadow-sm p-5 space-y-5">
+            <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
+              <div>
+                <span class="text-[11px] font-bold uppercase tracking-wider text-blue-700">Step 2.2 · Track 2 (Redevelopment)</span>
+                <h3 class="text-base font-bold text-slate-900">Member Entitlements &amp; Rehab Commitments</h3>
+              </div>
+              <span class="badge badge-rera">Duration RERA-Linked</span>
+            </div>
+
+            <!-- Extra Area % -->
+            <div class="bg-slate-50 border border-slate-200 rounded-lg p-4 space-y-2.5">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <label for="s2ExtraAreaPct" class="text-xs font-semibold text-slate-800">
+                  Additional Free Carpet Area Offered to Members (%) <span class="badge badge-reg ml-1">Redev Norm</span>
+                </label>
+                <span id="s2NewMemberCarpetNote" class="text-xs font-semibold text-blue-800 tabular-nums">—</span>
+              </div>
+              <div class="flex items-center gap-3">
+                <input id="s2ExtraAreaRange" type="range" min="0" max="65" step="1" class="flex-1 accent-blue-800" />
+                <input id="s2ExtraAreaPct" type="number" min="0" max="100" step="0.5" class="form-input w-24 tabular-nums text-center" />
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <!-- Corpus Fund with Mode Toggle -->
+              <div>
+                <div class="flex items-center justify-between mb-1.5">
+                  <label for="s2CorpusInput" class="text-xs font-semibold text-slate-700">
+                    Corpus Fund <span class="badge badge-reg ml-1">Redev Norm</span>
+                  </label>
+                  <div class="inline-flex rounded-md border border-slate-300 overflow-hidden text-[10px] font-semibold">
+                    <button type="button" id="btnCorpusSqft" class="px-2 py-0.5 bg-blue-800 text-white">₹/sq.ft</button>
+                    <button type="button" id="btnCorpusMember" class="px-2 py-0.5 bg-white text-slate-600">₹L/member</button>
+                  </div>
+                </div>
+                <input id="s2CorpusInput" type="number" min="0" step="any" class="form-input tabular-nums" />
+              </div>
+
+              <!-- Corpus Upfront % at Q0 -->
+              <div>
+                <label for="s2CorpusUpfrontPct" class="block text-xs font-semibold text-slate-700 mb-1.5">
+                  Corpus Paid Upfront at Q0 (%)
+                  <span class="text-slate-400 font-normal">(Balance on OC)</span>
+                </label>
+                <input id="s2CorpusUpfrontPct" type="number" min="0" max="100" step="5" class="form-input tabular-nums" />
+              </div>
+
+              <!-- Monthly Transit Rent -->
+              <div>
+                <label for="s2MonthlyRent" class="block text-xs font-semibold text-slate-700 mb-1.5">
+                  Monthly Transit Rent (₹/sq.ft existing carpet)
+                </label>
+                <input id="s2MonthlyRent" type="number" min="0" step="5" class="form-input tabular-nums" />
+              </div>
+
+              <!-- Annual Rent Escalation -->
+              <div>
+                <label for="s2RentEscPct" class="block text-xs font-semibold text-slate-700 mb-1.5">
+                  Annual Rent Escalation (% p.a.)
+                </label>
+                <input id="s2RentEscPct" type="number" min="0" max="25" step="0.5" class="form-input tabular-nums" />
+              </div>
+
+              <!-- Rent Duration Months -->
+              <div>
+                <label for="s2RentDuration" class="block text-xs font-semibold text-slate-700 mb-1.5">
+                  Total Rent Period (Months)
+                  <span class="badge badge-rera ml-1">RERA + 3m Grace</span>
+                </label>
+                <input id="s2RentDuration" type="number" min="6" max="120" step="1" class="form-input tabular-nums" />
+              </div>
+
+              <!-- Upfront Advance Rent Months -->
+              <div>
+                <label for="s2UpfrontRentMonths" class="block text-xs font-semibold text-slate-700 mb-1.5">
+                  Upfront Advance Rent at Q0 (Months)
+                </label>
+                <input id="s2UpfrontRentMonths" type="number" min="0" max="36" step="1" class="form-input tabular-nums" />
+              </div>
+
+              <!-- Shifting & Brokerage -->
+              <div>
+                <label for="s2ShiftingBrokerage" class="block text-xs font-semibold text-slate-700 mb-1.5">
+                  Shifting &amp; Brokerage (₹ / Member)
+                </label>
+                <input id="s2ShiftingBrokerage" type="number" min="0" step="10000" class="form-input tabular-nums" />
+              </div>
+
+              <!-- Rehab PAAA Stamp Duty & Efficiency -->
+              <div class="grid grid-cols-2 gap-2.5">
+                <div>
+                  <label for="s2PaaaStampDuty" class="block text-xs font-semibold text-slate-700 mb-1.5">
+                    PAAA Stamp Duty (%)
+                  </label>
+                  <input id="s2PaaaStampDuty" type="number" min="0" max="12" step="0.5" class="form-input tabular-nums" />
+                </div>
+                <div>
+                  <label for="s2RehabEff" class="block text-xs font-semibold text-slate-700 mb-1.5">
+                    Rehab Efficiency
+                  </label>
+                  <input id="s2RehabEff" type="number" min="0.5" max="0.9" step="0.01" class="form-input tabular-nums" />
+                </div>
+              </div>
+            </div>
+          </section>
+        </div>
+
+        <!-- Right Sticky Column: Section 2 HITL Checkpoint -->
+        <aside class="lg:col-span-5 xl:col-span-4 space-y-4 lg:sticky lg:top-28">
+
+          <!-- Area Reconciliation Waterfall -->
+          <div class="bg-white border border-slate-200 rounded-xl shadow-sm p-4 space-y-3">
+            <div class="flex items-center justify-between">
+              <h4 class="text-xs font-bold uppercase tracking-wider text-slate-700">Area Reconciliation Waterfall</h4>
+              <span id="s2TotalFsiBadge" class="badge badge-user">FSI —</span>
+            </div>
+
+            <!-- Visual Split Bar -->
+            <div class="space-y-1">
+              <div class="w-full h-3.5 bg-slate-100 rounded-full overflow-hidden flex">
+                <div id="s2BarRehab" class="bg-amber-500 h-full transition-all" style="width: 0%"></div>
+                <div id="s2BarSale" class="bg-emerald-600 h-full transition-all" style="width: 100%"></div>
+              </div>
+              <div class="flex justify-between text-[11px] font-medium tabular-nums">
+                <span id="s2LblRehabShare" class="text-amber-700">Rehab: 0%</span>
+                <span id="s2LblSaleShare" class="text-emerald-700">Developer Sale: 100%</span>
+              </div>
+            </div>
+
+            <div class="space-y-1.5 text-xs tabular-nums pt-1">
+              <div class="flex justify-between text-slate-600">
+                <span>Plot Area</span>
+                <span id="wfPlotArea" class="font-medium text-slate-900">—</span>
+              </div>
+              <div class="flex justify-between text-slate-600">
+                <span>Base + Incentive/Paid + TDR BUA</span>
+                <span id="wfGrossBua" class="font-medium text-slate-900">—</span>
+              </div>
+              <div class="flex justify-between text-slate-600">
+                <span>+ Fungible / Ancillary BUA</span>
+                <span id="wfFungibleBua" class="font-medium text-slate-900">—</span>
+              </div>
+              <div class="flex justify-between pt-1.5 border-t border-slate-100 font-semibold text-slate-900">
+                <span>Total Permissible BUA</span>
+                <span id="wfTotalBua">—</span>
+              </div>
+              <div id="wfRehabRow" class="flex justify-between text-amber-800">
+                <span>Less: Member Rehab BUA</span>
+                <span id="wfRehabBua" class="font-semibold">—</span>
+              </div>
+              <div class="flex justify-between pt-1.5 border-t border-slate-200 font-bold text-sm">
+                <span class="text-slate-900">Net Developer Sale BUA</span>
+                <span id="wfNetSaleBua" class="text-emerald-700">—</span>
+              </div>
+              <div class="flex justify-between bg-emerald-50/70 border border-emerald-100 rounded px-2.5 py-1.5 text-xs">
+                <span class="text-emerald-900 font-medium">Est. Net Saleable RERA Carpet</span>
+                <span id="wfEstSaleCarpet" class="font-bold text-emerald-900">—</span>
+              </div>
+            </div>
+
+            <!-- Extra Area Trade-Off Table (Track 2) -->
+            <div id="s2TradeoffBox" class="pt-2 border-t border-slate-100 space-y-1.5">
+              <div class="text-[11px] font-bold text-slate-600 uppercase tracking-wide">Extra Area % Sensitivity</div>
+              <table class="w-full text-[11px] tabular-nums">
+                <thead class="text-slate-500 border-b border-slate-100">
+                  <tr>
+                    <th class="py-1 text-left">Extra %</th>
+                    <th class="py-1 text-right">Sale BUA</th>
+                    <th class="py-1 text-right">Est. Carpet</th>
+                    <th class="py-1 text-right">Member ₹Cr</th>
+                  </tr>
+                </thead>
+                <tbody id="s2TradeoffTbody" class="divide-y divide-slate-100"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- Statutory & Member Outflows Card -->
+          <div class="bg-white border border-slate-200 rounded-xl shadow-sm p-4 space-y-2.5 text-xs tabular-nums">
+            <h4 class="text-xs font-bold uppercase tracking-wider text-slate-700">Statutory &amp; Entitlement Outflows</h4>
+
+            <div class="space-y-1">
+              <div class="flex justify-between text-slate-600">
+                <span>Paid FSI Premium</span>
+                <span id="outPaidPrem" class="font-semibold text-slate-900">—</span>
+              </div>
+              <div class="flex justify-between text-slate-600">
+                <span>TDR Purchase Cost</span>
+                <span id="outTdrCost" class="font-semibold text-slate-900">—</span>
+              </div>
+              <div class="flex justify-between text-slate-600">
+                <span>Sale Fungible Premium</span>
+                <span id="outFungiblePrem" class="font-semibold text-slate-900">—</span>
+              </div>
+              <div id="outConcessionRow" class="flex justify-between text-emerald-700 text-[11px]">
+                <span>Rehab Fungible Concession Saved</span>
+                <span id="outConcessionSaved" class="font-semibold">—</span>
+              </div>
+            </div>
+
+            <div id="outMemberGroup" class="pt-2 border-t border-slate-100 space-y-1">
+              <div class="flex justify-between text-slate-600">
+                <span>Corpus Fund (Q0 + OC)</span>
+                <span id="outCorpus" class="font-semibold text-slate-900">—</span>
+              </div>
+              <div class="flex justify-between text-slate-600">
+                <span>Escalated Transit Rent (Total)</span>
+                <span id="outRentTotal" class="font-semibold text-slate-900">—</span>
+              </div>
+              <div class="flex justify-between text-slate-600">
+                <span>Shifting, Brokerage &amp; PAAA Stamp Duty</span>
+                <span id="outShiftStamp" class="font-semibold text-slate-900">—</span>
+              </div>
+              <div class="flex justify-between bg-amber-50 border border-amber-100 rounded px-2 py-1 text-amber-900 font-semibold">
+                <span>Q0 Upfront Member Outflow</span>
+                <span id="outQ0Member">—</span>
+              </div>
+            </div>
+
+            <div class="pt-2 border-t border-slate-200 flex justify-between items-baseline">
+              <span class="font-bold text-slate-900">Combined Section 2 Outflow</span>
+              <div class="text-right">
+                <div id="outCombinedCr" class="text-base font-bold text-blue-900">—</div>
+                <div id="outPerSaleBua" class="text-[10px] text-slate-500">—</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Groq AI Entitlement Check -->
+          <div class="bg-white border border-purple-200 rounded-xl shadow-sm p-4 space-y-3">
+            <div class="flex items-center justify-between">
+              <h4 class="text-xs font-bold uppercase tracking-wider text-purple-900">AI FSI &amp; Entitlement Advisor</h4>
+              <span id="s2AiVerdict" class="hidden badge"></span>
+            </div>
+            <div id="s2AiBody" class="text-xs text-slate-600 leading-relaxed space-y-2">
+              <p class="text-slate-500">Stress-test your FSI stack, TDR cost, and member entitlement ratios using Groq AI.</p>
+            </div>
+            <button id="btnRunS2Check" type="button" class="w-full inline-flex items-center justify-center gap-1.5 py-2 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold transition">
+              <svg class="w-3.5 h-3.5 text-purple-300" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
+              <span id="s2AiBtnText">Analyze FSI &amp; Entitlements with Groq</span>
+            </button>
+          </div>
+
+          <!-- Warnings, Errors & CTA -->
+          <div class="bg-white border border-slate-200 rounded-xl shadow-sm p-4 space-y-3">
+            <div id="s2WarningsBox" class="hidden space-y-1.5"></div>
+            <div id="s2ErrorsBox" class="hidden space-y-1"></div>
+
+            <button id="btnLockSection2" type="button" class="w-full py-2.5 px-4 rounded-lg bg-blue-800 hover:bg-blue-900 text-white text-sm font-semibold shadow-sm transition flex items-center justify-center gap-2">
+              <span>Save &amp; Proceed to Section 3</span>
+              <span>→</span>
+            </button>
+            <p id="s2SavedNote" class="hidden text-[11px] text-emerald-700 font-medium text-center"></p>
+          </div>
+
+        </aside>
+      </div>
+    </div><!-- /#section2View -->
+
+    <!-- SECTION 3 VIEW -->
+    <div id="section3View" class="hidden space-y-5">
+      <!-- Locked Section 1 & 2 Context Strip -->
+      <section class="bg-white border border-slate-200 rounded-xl shadow-sm px-5 py-3.5 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex flex-wrap items-center gap-2.5 text-xs">
+          <span class="inline-flex items-center px-2 py-0.5 rounded bg-blue-900 text-white font-semibold">S1–S2 BUA Locked</span>
+          <span id="s3ContextSummary" class="font-medium text-slate-700 tabular-nums">—</span>
+        </div>
+        <div class="flex items-center gap-2">
+          <button id="btnBackToS2" type="button" class="px-3 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700 transition">
+            ← Edit Section 2
+          </button>
+          <button id="btnResetS3Defaults" type="button" class="px-3 py-1.5 rounded-lg border border-cyan-200 bg-cyan-50 hover:bg-cyan-100 text-xs font-semibold text-cyan-900 transition">
+            Reset to RERA Defaults
+          </button>
+        </div>
+      </section>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        <!-- Left Column: Section 3 Inputs -->
+        <div class="lg:col-span-7 xl:col-span-8 space-y-5">
+
+          <!-- Card 3.1: Res/Comm Split & Efficiency -->
+          <section class="bg-white border border-slate-200 rounded-xl shadow-sm p-5 space-y-5">
+            <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
+              <div>
+                <span class="text-[11px] font-bold uppercase tracking-wider text-blue-700">Step 3.1</span>
+                <h3 class="text-base font-bold text-slate-900">Asset Split &amp; BUA-to-RERA Carpet Conversion</h3>
+              </div>
+              <span class="badge badge-rera">RERA Derived</span>
+            </div>
+
+            <!-- Residential vs Commercial BUA Split -->
+            <div class="bg-slate-50 border border-slate-200 rounded-lg p-4 space-y-2.5">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <label for="s3ResPct" class="text-xs font-semibold text-slate-800">
+                  Residential vs. Commercial/Retail Sale BUA Split
+                  <span id="s3ZoningBadge" class="badge badge-reg ml-1">Residential</span>
+                </label>
+                <span id="s3SplitReadout" class="text-xs font-bold text-slate-900 tabular-nums">100% Res / 0% Comm</span>
+              </div>
+              <div class="flex items-center gap-3">
+                <span class="text-[11px] font-medium text-slate-500">0%</span>
+                <input id="s3ResRange" type="range" min="0" max="100" step="1" class="flex-1 accent-blue-800" />
+                <span class="text-[11px] font-medium text-slate-500">100%</span>
+                <input id="s3ResPct" type="number" min="0" max="100" step="0.5" class="form-input w-20 tabular-nums text-center" />
+              </div>
+              <p class="text-[11px] text-slate-500">Auto-set from Section 1 Zoning &amp; local Mixed-Use RERA projects; adjust anytime to model retail podiums.</p>
+            </div>
+
+            <!-- Efficiency Ratios -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <div class="flex items-center justify-between mb-1.5">
+                  <label for="s3ResEff" class="text-xs font-semibold text-slate-700">
+                    Residential Efficiency (Carpet / BUA) <span class="badge badge-rera ml-1">RERA Mean</span>
+                  </label>
+                  <span id="s3ResEffPctNote" class="text-[11px] font-semibold text-cyan-800 tabular-nums">71.0%</span>
+                </div>
+                <div class="flex items-center gap-2.5">
+                  <input id="s3ResEffRange" type="range" min="0.55" max="0.85" step="0.005" class="flex-1 accent-blue-800" />
+                  <input id="s3ResEff" type="number" min="0.50" max="0.90" step="0.005" class="form-input w-20 tabular-nums text-center" />
+                </div>
+              </div>
+
+              <div id="s3CommEffGroup">
+                <div class="flex items-center justify-between mb-1.5">
+                  <label for="s3CommEff" class="text-xs font-semibold text-slate-700">
+                    Commercial/Retail Efficiency <span class="badge badge-rera ml-1">RERA Norm</span>
+                  </label>
+                  <span id="s3CommEffPctNote" class="text-[11px] font-semibold text-cyan-800 tabular-nums">75.0%</span>
+                </div>
+                <div class="flex items-center gap-2.5">
+                  <input id="s3CommEffRange" type="range" min="0.60" max="0.88" step="0.005" class="flex-1 accent-blue-800" />
+                  <input id="s3CommEff" type="number" min="0.50" max="0.92" step="0.005" class="form-input w-20 tabular-nums text-center" />
+                </div>
+              </div>
+            </div>
+
+            <!-- JV Area Share Notice (Only when S1 = jv_area_share) -->
+            <div id="s3JvAreaBox" class="hidden bg-indigo-50 border border-indigo-200 rounded-lg p-3.5 text-xs text-indigo-950 flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <strong>JV Area Share Deduction Active:</strong>
+                <span id="s3JvAreaNote">Landowner takes —% of gross RERA carpet area before unit allocation.</span>
+              </div>
+              <span id="s3JvAreaCarpetDeducted" class="font-bold tabular-nums text-indigo-900">—</span>
+            </div>
+          </section>
+
+          <!-- Card 3.2: Unit Configuration Mix -->
+          <section class="bg-white border border-slate-200 rounded-xl shadow-sm p-5 space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
+              <div>
+                <span class="text-[11px] font-bold uppercase tracking-wider text-blue-700">Step 3.2</span>
+                <h3 class="text-base font-bold text-slate-900">Unit Configuration Mix</h3>
+              </div>
+              <div class="flex items-center gap-2">
+                <span id="s3ShareSumBadge" class="badge badge-igr">Res Share: 100%</span>
+                <button id="btnNormalizeMix" type="button" class="px-2.5 py-1 rounded-md border border-slate-300 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700 transition">
+                  Auto-Normalize 100%
+                </button>
+              </div>
+            </div>
+
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse text-xs">
+                <thead class="bg-slate-50 text-slate-600 border-b border-slate-200">
+                  <tr>
+                    <th class="p-2.5 font-semibold">Use</th>
+                    <th class="p-2.5 font-semibold">Config</th>
+                    <th class="p-2.5 font-semibold text-right">Share (%)</th>
+                    <th class="p-2.5 font-semibold text-right">Avg Carpet (sf)</th>
+                    <th class="p-2.5 font-semibold text-right">Units</th>
+                    <th class="p-2.5 font-semibold text-right">Total Carpet (sf)</th>
+                    <th class="p-2.5 font-semibold text-right">IGR Price / sf</th>
+                    <th class="p-2.5 font-semibold text-right">Avg Ticket</th>
+                  </tr>
+                </thead>
+                <tbody id="s3UnitMixTbody" class="divide-y divide-slate-100 tabular-nums"></tbody>
+              </table>
+            </div>
+            <p class="text-[11px] text-slate-500">
+              Default unit sizes and configuration shares come from active local MahaRERA filings; indicative prices come from primary IGR transactions.
+            </p>
+          </section>
+        </div>
+
+        <!-- Right Sticky Column: Section 3 HITL Checkpoint -->
+        <aside class="lg:col-span-5 xl:col-span-4 space-y-4 lg:sticky lg:top-28">
+
+          <!-- Complete Area Statement Waterfall -->
+          <div class="bg-white border border-slate-200 rounded-xl shadow-sm p-4 space-y-2.5 text-xs tabular-nums">
+            <div class="flex items-center justify-between">
+              <h4 class="text-xs font-bold uppercase tracking-wider text-slate-700">Area Statement Waterfall</h4>
+              <span class="badge badge-user">S1 → S2 → S3</span>
+            </div>
+
+            <div class="space-y-1.5">
+              <div class="flex justify-between text-slate-600">
+                <span>Plot Area</span>
+                <span id="asPlotArea" class="font-medium text-slate-900">—</span>
+              </div>
+              <div class="flex justify-between text-slate-600">
+                <span>Total Permissible BUA (<span id="asFsi">—</span>)</span>
+                <span id="asTotalBua" class="font-medium text-slate-900">—</span>
+              </div>
+              <div id="asRehabRow" class="flex justify-between text-amber-800">
+                <span>Less: Member Rehab BUA</span>
+                <span id="asRehabBua" class="font-semibold">—</span>
+              </div>
+              <div class="flex justify-between pt-1 border-t border-slate-100 font-semibold text-slate-900">
+                <span>Developer Sale BUA (Cost Basis)</span>
+                <span id="asSaleBua">—</span>
+              </div>
+              <div class="flex justify-between text-slate-500 text-[11px]">
+                <span>Less: Non-Carpet / Common BUA</span>
+                <span id="asCommonBua">—</span>
+              </div>
+              <div class="flex justify-between text-slate-700">
+                <span>Gross Saleable RERA Carpet</span>
+                <span id="asGrossCarpet" class="font-semibold text-slate-900">—</span>
+              </div>
+              <div id="asLandownerRow" class="hidden flex justify-between text-indigo-800">
+                <span>Less: Landowner Area Share</span>
+                <span id="asLandownerCarpet" class="font-semibold">—</span>
+              </div>
+              <div class="flex justify-between pt-1.5 border-t border-slate-200 font-bold text-sm bg-emerald-50/80 border border-emerald-100 rounded px-2.5 py-2">
+                <span class="text-emerald-950">Net Developer Saleable Carpet</span>
+                <span id="asNetDevCarpet" class="text-emerald-800">—</span>
+              </div>
+              <div class="flex justify-between text-[11px] text-slate-500 pt-0.5">
+                <span>Reconciled Unit Schedule Carpet</span>
+                <span id="asReconciledCarpet" class="font-medium text-slate-700">—</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Mix & Indicative GDV Preview -->
+          <div class="bg-white border border-slate-200 rounded-xl shadow-sm p-4 space-y-3 text-xs tabular-nums">
+            <div class="flex items-center justify-between">
+              <h4 class="text-xs font-bold uppercase tracking-wider text-slate-700">Product Mix &amp; IGR Base GDV</h4>
+              <span class="badge badge-igr">Pre-Escalation</span>
+            </div>
+
+            <div id="s3MixBar" class="w-full h-3 bg-slate-100 rounded-full overflow-hidden flex"></div>
+            <div id="s3MixLegend" class="flex flex-wrap gap-x-3 gap-y-1 text-[11px] text-slate-600"></div>
+
+            <div class="grid grid-cols-2 gap-2.5 pt-1">
+              <div class="bg-slate-50 border border-slate-200 rounded-lg p-2.5">
+                <div class="text-[10px] text-slate-500">Total Saleable Units</div>
+                <div id="msTotalUnits" class="text-base font-bold text-slate-900 mt-0.5">—</div>
+                <div id="msAvgTicket" class="text-[10px] text-slate-500 mt-0.5">Avg Ticket: —</div>
+              </div>
+              <div class="bg-emerald-50/70 border border-emerald-100 rounded-lg p-2.5">
+                <div class="text-[10px] text-emerald-800">IGR Base GDV Preview</div>
+                <div id="msBaseGdv" class="text-base font-bold text-emerald-950 mt-0.5">—</div>
+                <div id="msBlendedPrice" class="text-[10px] text-emerald-700 mt-0.5">Blended: —</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Groq AI Product Mix Advisor -->
+          <div class="bg-white border border-purple-200 rounded-xl shadow-sm p-4 space-y-3">
+            <div class="flex items-center justify-between">
+              <h4 class="text-xs font-bold uppercase tracking-wider text-purple-900">AI Product Mix Advisor</h4>
+              <span id="s3AiVerdict" class="hidden badge"></span>
+            </div>
+            <div id="s3AiBody" class="text-xs text-slate-600 leading-relaxed space-y-2">
+              <p class="text-slate-500">Benchmark your unit mix, ticket sizes, and efficiency against RERA absorption using Groq AI.</p>
+            </div>
+            <button id="btnRunS3Check" type="button" class="w-full inline-flex items-center justify-center gap-1.5 py-2 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold transition">
+              <svg class="w-3.5 h-3.5 text-purple-300" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
+              <span id="s3AiBtnText">Optimize Product Mix with Groq</span>
+            </button>
+          </div>
+
+          <!-- Warnings, Errors & CTA -->
+          <div class="bg-white border border-slate-200 rounded-xl shadow-sm p-4 space-y-3">
+            <div id="s3WarningsBox" class="hidden space-y-1.5"></div>
+            <div id="s3ErrorsBox" class="hidden space-y-1"></div>
+
+            <button id="btnLockSection3" type="button" class="w-full py-2.5 px-4 rounded-lg bg-blue-800 hover:bg-blue-900 text-white text-sm font-semibold shadow-sm transition flex items-center justify-center gap-2">
+              <span>Save &amp; Proceed to Section 4</span>
+              <span>→</span>
+            </button>
+            <p id="s3SavedNote" class="hidden text-[11px] text-emerald-700 font-medium text-center"></p>
+          </div>
+
+        </aside>
+      </div>
+    </div><!-- /#section3View -->
+
+    <!-- SECTION 4 VIEW -->
+    <div id="section4View" class="hidden space-y-5">
+      <!-- Locked Context Strip -->
+      <section class="bg-white border border-slate-200 rounded-xl shadow-sm px-5 py-3.5 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex flex-wrap items-center gap-2.5 text-xs">
+          <span class="inline-flex items-center px-2 py-0.5 rounded bg-blue-900 text-white font-semibold">S1–S3 Locked</span>
+          <span id="s4ContextSummary" class="font-medium text-slate-700 tabular-nums">—</span>
+        </div>
+        <div class="flex items-center gap-2">
+          <button id="btnBackToS3" type="button" class="px-3 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700 transition">
+            ← Edit Section 3
+          </button>
+          <button id="btnResetS4Defaults" type="button" class="px-3 py-1.5 rounded-lg border border-blue-200 bg-blue-50 hover:bg-blue-100 text-xs font-semibold text-blue-800 transition">
+            Reset to Cost Benchmarks
+          </button>
+        </div>
+      </section>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        <!-- Left Column: Section 4 Cost Inputs -->
+        <div class="lg:col-span-7 xl:col-span-8 space-y-5">
+
+          <!-- Card 4.1: Land / JDA & Statutory Approvals -->
+          <section class="bg-white border border-slate-200 rounded-xl shadow-sm p-5 space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
+              <div>
+                <span class="text-[11px] font-bold uppercase tracking-wider text-blue-700">Step 4.1</span>
+                <h3 class="text-base font-bold text-slate-900">Land / JDA &amp; Statutory Approvals</h3>
+              </div>
+              <span class="badge badge-reg">Benchmark Defaults</span>
+            </div>
+
+            <!-- Inherited Land / FSI Summary Strip -->
+            <div class="bg-slate-50 border border-slate-200 rounded-lg p-3.5 grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs tabular-nums">
+              <div>
+                <div class="text-slate-500">Inherited Acquisition / Land (S1)</div>
+                <div id="s4InheritedLand" class="font-bold text-slate-900 mt-0.5">—</div>
+              </div>
+              <div>
+                <div class="text-slate-500">Inherited FSI &amp; TDR Premiums (S2)</div>
+                <div id="s4InheritedFsiPrem" class="font-bold text-slate-900 mt-0.5">—</div>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+              <div id="s4JdaSdGroup" class="hidden">
+                <label for="s4JdaStampDuty" class="block text-xs font-semibold text-slate-700 mb-1.5">
+                  JDA Stamp Duty (%)
+                </label>
+                <input id="s4JdaStampDuty" type="number" min="0" max="15" step="0.5" class="form-input tabular-nums" />
+              </div>
+
+              <div>
+                <label for="s4ApprovalFees" class="block text-xs font-semibold text-slate-700 mb-1.5">
+                  Municipal Approval Fees (₹/sf Total BUA)
+                </label>
+                <input id="s4ApprovalFees" type="number" min="0" step="20" class="form-input tabular-nums" />
+              </div>
+
+              <div>
+                <label for="s4StatUpfrontPct" class="block text-xs font-semibold text-slate-700 mb-1.5">
+                  Statutory Outflow Upfront at Q0 (%)
+                </label>
+                <input id="s4StatUpfrontPct" type="number" min="0" max="100" step="5" class="form-input tabular-nums" />
+              </div>
+            </div>
+          </section>
+
+          <!-- Card 4.2: Construction Hard & Soft Costs -->
+          <section class="bg-white border border-slate-200 rounded-xl shadow-sm p-5 space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
+              <div>
+                <span class="text-[11px] font-bold uppercase tracking-wider text-blue-700">Step 4.2</span>
+                <h3 class="text-base font-bold text-slate-900">Construction Hard &amp; Soft Costs</h3>
+              </div>
+              <span class="badge badge-reg">BUA Cost Basis</span>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+              <div id="s4RehabHardGroup">
+                <label for="s4RehabHardCost" class="block text-xs font-semibold text-slate-700 mb-1.5">
+                  Rehab Hard Cost (₹/sf Rehab BUA)
+                  <span id="s4RehabBuaTag" class="block text-[10px] font-normal text-amber-800">—</span>
+                </label>
+                <input id="s4RehabHardCost" type="number" min="0" step="50" class="form-input tabular-nums" />
+              </div>
+
+              <div>
+                <label for="s4SaleResHardCost" class="block text-xs font-semibold text-slate-700 mb-1.5">
+                  Sale Residential Hard Cost (₹/sf BUA)
+                  <span id="s4ResBuaTag" class="block text-[10px] font-normal text-slate-500">—</span>
+                </label>
+                <input id="s4SaleResHardCost" type="number" min="0" step="50" class="form-input tabular-nums" />
+              </div>
+
+              <div id="s4SaleCommHardGroup">
+                <label for="s4SaleCommHardCost" class="block text-xs font-semibold text-slate-700 mb-1.5">
+                  Sale Commercial Hard Cost (₹/sf BUA)
+                  <span id="s4CommBuaTag" class="block text-[10px] font-normal text-slate-500">—</span>
+                </label>
+                <input id="s4SaleCommHardCost" type="number" min="0" step="50" class="form-input tabular-nums" />
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-1">
+              <div>
+                <label for="s4SoftCostPct" class="block text-xs font-semibold text-slate-700 mb-1.5">
+                  Soft Costs (% of Hard Cost — Architects, PMC, Legal, RERA)
+                </label>
+                <input id="s4SoftCostPct" type="number" min="0" max="40" step="0.5" class="form-input tabular-nums" />
+              </div>
+
+              <div>
+                <label for="s4ContingencyPct" class="block text-xs font-semibold text-slate-700 mb-1.5">
+                  Construction Contingency Buffer (% of Hard Cost)
+                </label>
+                <input id="s4ContingencyPct" type="number" min="0" max="25" step="0.5" class="form-input tabular-nums" />
+              </div>
+            </div>
+          </section>
+
+          <!-- Card 4.3: Member Rehab Summary (Track 2) & Marketing Overheads -->
+          <section class="bg-white border border-slate-200 rounded-xl shadow-sm p-5 space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
+              <div>
+                <span class="text-[11px] font-bold uppercase tracking-wider text-blue-700">Step 4.3</span>
+                <h3 class="text-base font-bold text-slate-900">Member Commitments &amp; Marketing Overheads</h3>
+              </div>
+              <span class="badge badge-igr">Revenue Linked</span>
+            </div>
+
+            <!-- Inherited Member Outflows Strip (Track 2) -->
+            <div id="s4MemberSummaryBox" class="bg-amber-50/70 border border-amber-200 rounded-lg p-3.5 text-xs space-y-1.5 tabular-nums">
+              <div class="flex items-center justify-between">
+                <strong class="text-amber-950">Inherited Member Rehab Outflows (Section 2)</strong>
+                <button type="button" id="btnJumpS2FromS4" class="text-[11px] font-semibold text-blue-800 hover:underline">Edit in Section 2</button>
+              </div>
+              <div id="s4MemberLine" class="text-amber-900">—</div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label for="s4MarketingPct" class="block text-xs font-semibold text-slate-700 mb-1.5">
+                  Marketing, Sales &amp; Brokerage (% of Gross Sales Revenue)
+                </label>
+                <input id="s4MarketingPct" type="number" min="0" max="20" step="0.25" class="form-input tabular-nums" />
+              </div>
+              <div class="bg-slate-50 border border-slate-200 rounded-lg p-3 flex flex-col justify-center text-xs tabular-nums">
+                <span class="text-slate-500">Indicative Marketing Spend (on Base GDV)</span>
+                <strong id="s4MarketingPreview" class="text-sm text-slate-900 mt-0.5">—</strong>
+              </div>
+            </div>
+          </section>
+        </div>
+
+        <!-- Right Sticky Column: Section 4 HITL Checkpoint -->
+        <aside class="lg:col-span-5 xl:col-span-4 space-y-4 lg:sticky lg:top-28">
+
+          <!-- Cost Breakdown Card -->
+          <div class="bg-white border border-slate-200 rounded-xl shadow-sm p-4 space-y-3 text-xs tabular-nums">
+            <div class="flex items-center justify-between">
+              <h4 class="text-xs font-bold uppercase tracking-wider text-slate-700">Pre-Finance Cost Breakdown</h4>
+              <span class="badge badge-user">Unlevered</span>
+            </div>
+
+            <div id="s4CostBar" class="w-full h-3.5 bg-slate-100 rounded-full overflow-hidden flex"></div>
+            <div id="s4CostLegend" class="flex flex-wrap gap-x-3 gap-y-1 text-[10px] text-slate-600"></div>
+
+            <div class="space-y-1.5 pt-1">
+              <div id="cbLandRow" class="flex justify-between text-slate-600">
+                <span>Land Acquisition / JDA Stamp Duty</span>
+                <span id="cbLand" class="font-medium text-slate-900">—</span>
+              </div>
+              <div class="flex justify-between text-slate-600">
+                <span>Statutory Approvals, FSI &amp; TDR</span>
+                <span id="cbStat" class="font-medium text-slate-900">—</span>
+              </div>
+              <div id="cbMemberRow" class="flex justify-between text-amber-800">
+                <span>Member Rehab Outflows</span>
+                <span id="cbMember" class="font-semibold">—</span>
+              </div>
+              <div id="cbRehabConstRow" class="flex justify-between text-amber-800">
+                <span>Rehab Construction (Hard+Soft+Cont)</span>
+                <span id="cbRehabConst" class="font-semibold">—</span>
+              </div>
+              <div class="flex justify-between text-slate-600">
+                <span>Saleable Construction (Hard+Soft+Cont)</span>
+                <span id="cbSaleConst" class="font-medium text-slate-900">—</span>
+              </div>
+              <div class="flex justify-between text-slate-600">
+                <span>Marketing &amp; Sales (Est.)</span>
+                <span id="cbMktg" class="font-medium text-slate-900">—</span>
+              </div>
+              <div class="flex justify-between pt-2 border-t border-slate-200 font-bold text-sm">
+                <span class="text-slate-900">Total Pre-Finance Cost</span>
+                <span id="cbTotalCost" class="text-blue-900">—</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Unit Economics & Q0 Cash Card -->
+          <div class="bg-white border border-slate-200 rounded-xl shadow-sm p-4 space-y-3 text-xs tabular-nums">
+            <h4 class="text-xs font-bold uppercase tracking-wider text-slate-700">Unit Cost &amp; Q0 Cash Cushion</h4>
+
+            <div class="grid grid-cols-2 gap-2.5">
+              <div class="bg-slate-50 border border-slate-200 rounded-lg p-2.5">
+                <div class="text-[10px] text-slate-500">All-In Cost / Dev Carpet</div>
+                <div id="ueCostPerCarpet" class="text-sm font-bold text-slate-900 mt-0.5">—</div>
+                <div id="ueConstPerBua" class="text-[10px] text-slate-500 mt-0.5">Const/BUA: —</div>
+              </div>
+              <div class="bg-emerald-50/70 border border-emerald-100 rounded-lg p-2.5">
+                <div class="text-[10px] text-emerald-800">Pre-Finance Margin Cushion</div>
+                <div id="ueMarginPct" class="text-sm font-bold text-emerald-950 mt-0.5">—</div>
+                <div id="ueMarginCr" class="text-[10px] text-emerald-700 mt-0.5">Before Esc. &amp; IDC</div>
+              </div>
+            </div>
+
+            <div class="bg-amber-50 border border-amber-200 rounded-lg p-2.5 space-y-1">
+              <div class="flex justify-between font-bold text-amber-950">
+                <span>Q0 Upfront Cash Requirement</span>
+                <span id="q0TotalCash">—</span>
+              </div>
+              <div id="q0CashDetail" class="text-[10px] text-amber-800">—</div>
+            </div>
+          </div>
+
+          <!-- Groq AI Cost Auditor -->
+          <div class="bg-white border border-purple-200 rounded-xl shadow-sm p-4 space-y-3">
+            <div class="flex items-center justify-between">
+              <h4 class="text-xs font-bold uppercase tracking-wider text-purple-900">AI Cost &amp; Margin Auditor</h4>
+              <span id="s4AiVerdict" class="hidden badge"></span>
+            </div>
+            <div id="s4AiBody" class="text-xs text-slate-600 leading-relaxed space-y-2">
+              <p class="text-slate-500">Audit all-in development cost per sq.ft, Q0 upfront cash, and margin cushion with Groq AI.</p>
+            </div>
+            <button id="btnRunS4Check" type="button" class="w-full inline-flex items-center justify-center gap-1.5 py-2 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold transition">
+              <svg class="w-3.5 h-3.5 text-purple-300" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
+              <span id="s4AiBtnText">Audit Costs &amp; Margin with Groq</span>
+            </button>
+          </div>
+
+          <!-- Warnings, Errors & CTA -->
+          <div class="bg-white border border-slate-200 rounded-xl shadow-sm p-4 space-y-3">
+            <div id="s4WarningsBox" class="hidden space-y-1.5"></div>
+            <div id="s4ErrorsBox" class="hidden space-y-1"></div>
+
+            <button id="btnLockSection4" type="button" class="w-full py-2.5 px-4 rounded-lg bg-blue-800 hover:bg-blue-900 text-white text-sm font-semibold shadow-sm transition flex items-center justify-center gap-2">
+              <span>Save &amp; Proceed to Section 5</span>
+              <span>→</span>
+            </button>
+            <p id="s4SavedNote" class="hidden text-[11px] text-emerald-700 font-medium text-center"></p>
+          </div>
+
+        </aside>
+      </div>
+    </div><!-- /#section4View -->
+
+    <!-- SECTION 5 VIEW -->
+    <div id="section5View" class="hidden space-y-5">
+      <!-- Locked Context Strip -->
+      <section class="bg-white border border-slate-200 rounded-xl shadow-sm px-5 py-3.5 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex flex-wrap items-center gap-2.5 text-xs">
+          <span class="inline-flex items-center px-2 py-0.5 rounded bg-blue-900 text-white font-semibold">S1–S4 Locked</span>
+          <span id="s5ContextSummary" class="font-medium text-slate-700 tabular-nums">—</span>
+        </div>
+        <div class="flex items-center gap-2">
+          <button id="btnBackToS4" type="button" class="px-3 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700 transition">
+            ← Edit Section 4
+          </button>
+          <button id="btnResetS5Defaults" type="button" class="px-3 py-1.5 rounded-lg border border-emerald-200 bg-emerald-50 hover:bg-emerald-100 text-xs font-semibold text-emerald-900 transition">
+            Reset to IGR / RERA / Finance Defaults
+          </button>
+        </div>
+      </section>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        <!-- Left Column: Section 5 Inputs -->
+        <div class="lg:col-span-7 xl:col-span-8 space-y-5">
+
+          <!-- Card 5.1: Pricing & Escalation -->
+          <section class="bg-white border border-slate-200 rounded-xl shadow-sm p-5 space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
+              <div>
+                <span class="text-[11px] font-bold uppercase tracking-wider text-blue-700">Step 5.1</span>
+                <h3 class="text-base font-bold text-slate-900">Selling Prices &amp; Annual Price Escalation</h3>
+              </div>
+              <span class="badge badge-igr">IGR Derived</span>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+              <div id="s5ResPriceGroup">
+                <label for="s5BaseResPrice" class="block text-xs font-semibold text-slate-700 mb-1.5">
+                  Base Residential Price (₹/sf Carpet)
+                </label>
+                <input id="s5BaseResPrice" type="number" min="0" step="250" class="form-input tabular-nums" />
+              </div>
+
+              <div id="s5CommPriceGroup">
+                <label for="s5BaseCommPrice" class="block text-xs font-semibold text-slate-700 mb-1.5">
+                  Base Commercial Price (₹/sf Carpet)
+                </label>
+                <input id="s5BaseCommPrice" type="number" min="0" step="250" class="form-input tabular-nums" />
+              </div>
+
+              <div>
+                <label for="s5PriceEsc" class="block text-xs font-semibold text-slate-700 mb-1.5">
+                  Annual Price Escalation (% p.a.)
+                </label>
+                <input id="s5PriceEsc" type="number" min="-5" max="20" step="0.25" class="form-input tabular-nums" />
+              </div>
+            </div>
+          </section>
+
+          <!-- Card 5.2: Phasing, Sales Velocity & Collection Schedule -->
+          <section class="bg-white border border-slate-200 rounded-xl shadow-sm p-5 space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
+              <div>
+                <span class="text-[11px] font-bold uppercase tracking-wider text-blue-700">Step 5.2</span>
+                <h3 class="text-base font-bold text-slate-900">Phasing, Sales Velocity &amp; Collections</h3>
+              </div>
+              <span class="badge badge-rera">RERA Derived</span>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+              <div>
+                <label for="s5ConstQtrs" class="block text-xs font-semibold text-slate-700 mb-1.5">
+                  Construction Duration (Quarters)
+                </label>
+                <input id="s5ConstQtrs" type="number" min="4" max="32" step="1" class="form-input tabular-nums" />
+              </div>
+
+              <div>
+                <label for="s5LaunchPct" class="block text-xs font-semibold text-slate-700 mb-1.5">
+                  Launch Pre-Sales in Q1 (%)
+                </label>
+                <input id="s5LaunchPct" type="number" min="0" max="100" step="1" class="form-input tabular-nums" />
+              </div>
+
+              <div>
+                <label for="s5QtrAbsPct" class="block text-xs font-semibold text-slate-700 mb-1.5">
+                  Quarterly Absorption (% / Qtr)
+                </label>
+                <input id="s5QtrAbsPct" type="number" min="1" max="50" step="0.25" class="form-input tabular-nums" />
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-1">
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1.5">Collection Schedule Mode</label>
+                <div class="grid grid-cols-2 gap-2">
+                  <button type="button" class="pill-btn active" data-coll="milestone">RERA Milestone S-Curve</button>
+                  <button type="button" class="pill-btn" data-coll="uniform">Uniform on Booking</button>
+                </div>
+              </div>
+              <div class="bg-slate-50 border border-slate-200 rounded-lg p-3 flex flex-col justify-center text-xs tabular-nums">
+                <span class="text-slate-500">Horizon &amp; Sellout Timing</span>
+                <strong id="s5HorizonNote" class="text-slate-900 mt-0.5">—</strong>
+              </div>
+            </div>
+          </section>
+
+          <!-- Card 5.3: Debt Financing, Interest & Tax -->
+          <section class="bg-white border border-slate-200 rounded-xl shadow-sm p-5 space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
+              <div>
+                <span class="text-[11px] font-bold uppercase tracking-wider text-blue-700">Step 5.3</span>
+                <h3 class="text-base font-bold text-slate-900">Debt Financing, Interest &amp; Hurdle Rate</h3>
+              </div>
+              <span class="badge badge-reg">Capital Structure</span>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-4 gap-4">
+              <div>
+                <label for="s5DebtRatio" class="block text-xs font-semibold text-slate-700 mb-1.5">
+                  Max Debt (% of Const+Stat)
+                </label>
+                <input id="s5DebtRatio" type="number" min="0" max="85" step="2.5" class="form-input tabular-nums" />
+              </div>
+
+              <div>
+                <label for="s5IntRate" class="block text-xs font-semibold text-slate-700 mb-1.5">
+                  Debt Interest (% p.a.)
+                </label>
+                <input id="s5IntRate" type="number" min="0" max="30" step="0.25" class="form-input tabular-nums" />
+              </div>
+
+              <div>
+                <label for="s5Wacc" class="block text-xs font-semibold text-slate-700 mb-1.5">
+                  WACC Hurdle (% p.a.)
+                </label>
+                <input id="s5Wacc" type="number" min="1" max="35" step="0.5" class="form-input tabular-nums" />
+              </div>
+
+              <div>
+                <div class="flex items-center justify-between mb-1.5">
+                  <label for="s5TaxRate" class="text-xs font-semibold text-slate-700">Tax Rate (%)</label>
+                  <button type="button" id="btnPreTaxToggle" class="text-[10px] font-semibold text-blue-700 hover:underline">Set 0%</button>
+                </div>
+                <input id="s5TaxRate" type="number" min="0" max="45" step="0.5" class="form-input tabular-nums" />
+              </div>
+            </div>
+          </section>
+        </div>
+
+        <!-- Right Sticky Column: Section 5 Live Returns & Cash Flow Preview -->
+        <aside class="lg:col-span-5 xl:col-span-4 space-y-4 lg:sticky lg:top-28">
+
+          <!-- Escalated Revenue & Margin Card -->
+          <div class="bg-white border border-slate-200 rounded-xl shadow-sm p-4 space-y-2.5 text-xs tabular-nums">
+            <div class="flex items-center justify-between">
+              <h4 class="text-xs font-bold uppercase tracking-wider text-slate-700">Escalated Revenue &amp; Margins</h4>
+              <span id="s5HorizonBadge" class="badge badge-user">— Qtrs</span>
+            </div>
+
+            <div class="space-y-1">
+              <div class="flex justify-between text-slate-600">
+                <span>Escalated Gross GDV</span>
+                <span id="s5GrossGdv" class="font-semibold text-slate-900">—</span>
+              </div>
+              <div id="s5DevShareRow" class="hidden flex justify-between text-indigo-800">
+                <span>Developer Share Revenue (after JV)</span>
+                <span id="s5DevRev" class="font-semibold">—</span>
+              </div>
+              <div class="flex justify-between text-slate-600">
+                <span>Unlevered Cost (incl. Escalated Mktg)</span>
+                <span id="s5UnlevCost" class="font-medium text-slate-900">—</span>
+              </div>
+              <div class="flex justify-between text-slate-600">
+                <span>Interest During Construction (IDC)</span>
+                <span id="s5Idc" class="font-medium text-slate-900">—</span>
+              </div>
+              <div class="flex justify-between text-slate-600">
+                <span>Corporate Tax</span>
+                <span id="s5Tax" class="font-medium text-slate-900">—</span>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-2 gap-2 pt-2 border-t border-slate-100">
+              <div class="bg-slate-50 border border-slate-200 rounded-lg p-2">
+                <div class="text-[10px] text-slate-500">Gross Margin</div>
+                <div id="s5GrossMargin" class="text-sm font-bold text-slate-900">—</div>
+              </div>
+              <div class="bg-emerald-50/70 border border-emerald-100 rounded-lg p-2">
+                <div class="text-[10px] text-emerald-800">Net Profit Margin</div>
+                <div id="s5NetMargin" class="text-sm font-bold text-emerald-950">—</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Core Returns & Funding Grid -->
+          <div class="bg-white border border-slate-200 rounded-xl shadow-sm p-4 space-y-2.5 text-xs tabular-nums">
+            <h4 class="text-xs font-bold uppercase tracking-wider text-slate-700">IRR, NPV &amp; Peak Funding</h4>
+
+            <div class="grid grid-cols-2 gap-2.5">
+              <div class="bg-blue-50/70 border border-blue-100 rounded-lg p-2.5">
+                <div class="text-[10px] text-blue-800">Project IRR (Unlevered)</div>
+                <div id="s5ProjIrr" class="text-base font-bold text-blue-950 mt-0.5">—</div>
+              </div>
+              <div class="bg-indigo-50/70 border border-indigo-100 rounded-lg p-2.5">
+                <div class="text-[10px] text-indigo-800">Equity IRR (Levered)</div>
+                <div id="s5EqIrr" class="text-base font-bold text-indigo-950 mt-0.5">—</div>
+              </div>
+              <div class="bg-slate-50 border border-slate-200 rounded-lg p-2.5">
+                <div class="text-[10px] text-slate-500">Project NPV (@ WACC)</div>
+                <div id="s5Npv" class="text-sm font-bold text-slate-900 mt-0.5">—</div>
+              </div>
+              <div class="bg-slate-50 border border-slate-200 rounded-lg p-2.5">
+                <div class="text-[10px] text-slate-500">Equity Payback Period</div>
+                <div id="s5Payback" class="text-sm font-bold text-slate-900 mt-0.5">—</div>
+              </div>
+              <div class="bg-amber-50 border border-amber-100 rounded-lg p-2.5">
+                <div class="text-[10px] text-amber-800">Peak Equity Funding</div>
+                <div id="s5PeakEq" class="text-sm font-bold text-amber-950 mt-0.5">—</div>
+              </div>
+              <div class="bg-slate-50 border border-slate-200 rounded-lg p-2.5">
+                <div class="text-[10px] text-slate-500">Peak Debt Drawn</div>
+                <div id="s5PeakDebt" class="text-sm font-bold text-slate-900 mt-0.5">—</div>
+              </div>
+            </div>
+
+            <!-- Mini Quarterly Cash Flow Bars -->
+            <div class="pt-1">
+              <div class="flex justify-between text-[10px] text-slate-400 mb-1">
+                <span>Quarterly Equity Cash Flow Profile (Q0 → End)</span>
+                <span id="s5UnlevPeakNote">Unlev Peak: —</span>
+              </div>
+              <div id="s5CfBars" class="h-14 w-full bg-slate-50 border border-slate-100 rounded px-2 flex items-center gap-0.5"></div>
+            </div>
+          </div>
+
+          <!-- Groq AI Financing Strategist -->
+          <div class="bg-white border border-purple-200 rounded-xl shadow-sm p-4 space-y-3">
+            <div class="flex items-center justify-between">
+              <h4 class="text-xs font-bold uppercase tracking-wider text-purple-900">AI Velocity &amp; Financing Strategist</h4>
+              <span id="s5AiVerdict" class="hidden badge"></span>
+            </div>
+            <div id="s5AiBody" class="text-xs text-slate-600 leading-relaxed space-y-2">
+              <p class="text-slate-500">Evaluate sales absorption, debt sizing, IDC drag, and IRR/WACC spread with Groq AI.</p>
+            </div>
+            <button id="btnRunS5Check" type="button" class="w-full inline-flex items-center justify-center gap-1.5 py-2 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold transition">
+              <svg class="w-3.5 h-3.5 text-purple-300" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
+              <span id="s5AiBtnText">Analyze Velocity &amp; Financing with Groq</span>
+            </button>
+          </div>
+
+          <!-- Warnings, Errors & CTA -->
+          <div class="bg-white border border-slate-200 rounded-xl shadow-sm p-4 space-y-3">
+            <div id="s5WarningsBox" class="hidden space-y-1.5"></div>
+            <div id="s5ErrorsBox" class="hidden space-y-1"></div>
+
+            <button id="btnLockSection5" type="button" class="w-full py-2.5 px-4 rounded-lg bg-blue-800 hover:bg-blue-900 text-white text-sm font-semibold shadow-sm transition flex items-center justify-center gap-2">
+              <span>Generate Feasibility Dashboard (Section 6)</span>
+              <span>→</span>
+            </button>
+            <p id="s5SavedNote" class="hidden text-[11px] text-emerald-700 font-medium text-center"></p>
+          </div>
+
+        </aside>
+      </div>
+    </div><!-- /#section5View -->
+
+    <!-- SECTION 6 VIEW: EXECUTIVE FEASIBILITY DASHBOARD -->
+    <div id="section6View" class="hidden space-y-6">
+
+      <!-- Executive Header Bar -->
+      <section class="bg-white border border-slate-200 rounded-xl shadow-sm p-5 flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <div class="flex flex-wrap items-center gap-2 mb-1">
+            <span id="s6ScenarioTag" class="badge badge-user">Redevelopment</span>
+            <span id="s6RegimeTag" class="badge badge-reg">DCPR 2034</span>
+            <span id="s6AcqTag" class="hidden badge badge-igr">Outright</span>
+          </div>
+          <h2 id="s6ProjectTitle" class="text-lg sm:text-xl font-bold text-slate-900">Feasibility Executive Summary</h2>
+          <p id="s6SubLine" class="text-xs text-slate-500 mt-0.5 tabular-nums">—</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2 no-print">
+          <button id="btnBackToS5" type="button" class="px-3 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700 transition">
+            ← Adjust Inputs
+          </button>
+          <button id="btnDownloadCsv" type="button" class="px-3 py-1.5 rounded-lg border border-emerald-300 bg-emerald-50 hover:bg-emerald-100 text-xs font-semibold text-emerald-900 transition">
+            Export Cash Flow CSV
+          </button>
+          <button id="btnPrintReport" type="button" class="px-3 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700 transition">
+            Print / PDF
+          </button>
+          <button id="btnS6Methodology" type="button" class="px-3 py-1.5 rounded-lg bg-indigo-900 hover:bg-indigo-950 text-white text-xs font-semibold transition">
+            Architecture &amp; Logic
+          </button>
+        </div>
+      </section>
+
+      <!-- 6 Core Decision KPI Cards -->
+      <section class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3.5 tabular-nums">
+        <div class="bg-white border border-slate-200 rounded-xl p-4 shadow-sm">
+          <div class="text-[11px] font-medium text-slate-500">Net Profit Margin</div>
+          <div id="kpiNetMargin" class="text-xl font-bold text-emerald-700 mt-1">—</div>
+          <div id="kpiNetProfitCr" class="text-[11px] text-slate-600 mt-0.5">—</div>
+        </div>
+        <div class="bg-white border border-slate-200 rounded-xl p-4 shadow-sm">
+          <div class="text-[11px] font-medium text-slate-500">Gross Margin</div>
+          <div id="kpiGrossMargin" class="text-xl font-bold text-slate-900 mt-1">—</div>
+          <div id="kpiGrossProfitCr" class="text-[11px] text-slate-600 mt-0.5">—</div>
+        </div>
+        <div class="bg-white border border-slate-200 rounded-xl p-4 shadow-sm">
+          <div class="text-[11px] font-medium text-slate-500">Project IRR (Unlev.)</div>
+          <div id="kpiProjIrr" class="text-xl font-bold text-blue-900 mt-1">—</div>
+          <div id="kpiWaccNote" class="text-[11px] text-slate-500 mt-0.5">Hurdle: —</div>
+        </div>
+        <div class="bg-white border border-slate-200 rounded-xl p-4 shadow-sm">
+          <div class="text-[11px] font-medium text-slate-500">Equity IRR (Levered)</div>
+          <div id="kpiEqIrr" class="text-xl font-bold text-indigo-800 mt-1">—</div>
+          <div id="kpiPeakDebtNote" class="text-[11px] text-slate-500 mt-0.5">Peak Debt: —</div>
+        </div>
+        <div class="bg-white border border-slate-200 rounded-xl p-4 shadow-sm">
+          <div class="text-[11px] font-medium text-slate-500">Project NPV (@ WACC)</div>
+          <div id="kpiNpv" class="text-xl font-bold text-emerald-700 mt-1">—</div>
+          <div id="kpiNpvStatus" class="text-[11px] text-slate-500 mt-0.5">—</div>
+        </div>
+        <div class="bg-white border border-slate-200 rounded-xl p-4 shadow-sm">
+          <div class="text-[11px] font-medium text-slate-500">Peak Equity &amp; Payback</div>
+          <div id="kpiPeakEq" class="text-lg font-bold text-amber-800 mt-1">—</div>
+          <div id="kpiPayback" class="text-[11px] text-slate-600 mt-0.5">Payback: —</div>
+        </div>
+      </section>
+
+      <!-- Area Statement + Cost & Revenue Breakdown -->
+      <section class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+        <!-- Area Statement Waterfall -->
+        <div class="lg:col-span-5 bg-white border border-slate-200 rounded-xl shadow-sm p-5 space-y-3 text-xs tabular-nums">
+          <div class="flex items-center justify-between border-b border-slate-100 pb-2.5">
+            <h3 class="text-sm font-bold text-slate-900">Area Statement Waterfall</h3>
+            <span id="s6UnitsBadge" class="badge badge-rera">— Units</span>
+          </div>
+          <div id="s6AreaWaterfall" class="space-y-2"></div>
+        </div>
+
+        <!-- Cost & Revenue Breakdown -->
+        <div class="lg:col-span-7 bg-white border border-slate-200 rounded-xl shadow-sm p-5 space-y-3 text-xs tabular-nums">
+          <div class="flex items-center justify-between border-b border-slate-100 pb-2.5">
+            <h3 class="text-sm font-bold text-slate-900">Project Cost &amp; Revenue Breakdown</h3>
+            <span id="s6EscLiftBadge" class="badge badge-igr">Escalation Lift: —</span>
+          </div>
+          <div id="s6CostRevTable" class="space-y-1.5"></div>
+        </div>
+      </section>
+
+      <!-- Phased Cash Flow Chart & Schedule -->
+      <section class="bg-white border border-slate-200 rounded-xl shadow-sm p-5 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h3 class="text-sm font-bold text-slate-900">Phased Quarterly Cash Flow &amp; Cumulative Funding Curve</h3>
+            <p class="text-xs text-slate-500">Quarterly Equity Net Cash Flow bars with Cumulative Equity &amp; Unlevered Cash Flow curves (Q0 → End)</p>
+          </div>
+          <button id="btnToggleSchedule" type="button" class="px-3 py-1.5 rounded-lg border border-slate-300 bg-slate-50 hover:bg-slate-100 text-xs font-semibold text-slate-700 transition">
+            Show Full Q0–QN Schedule
+          </button>
+        </div>
+
+        <div id="s6CashFlowChart" class="w-full h-64 bg-slate-50/70 border border-slate-200 rounded-xl p-3"></div>
+
+        <div id="s6ScheduleWrap" class="hidden overflow-x-auto max-h-96 border border-slate-200 rounded-lg">
+          <table class="w-full text-left border-collapse text-xs tabular-nums">
+            <thead class="bg-slate-100 text-slate-700 sticky top-0">
+              <tr>
+                <th class="p-2 font-semibold">Qtr</th>
+                <th class="p-2 font-semibold text-right">Booked %</th>
+                <th class="p-2 font-semibold text-right">Cum %</th>
+                <th class="p-2 font-semibold text-right">Dev Coll (₹Cr)</th>
+                <th class="p-2 font-semibold text-right">Outflows (₹Cr)</th>
+                <th class="p-2 font-semibold text-right">Unlev CF</th>
+                <th class="p-2 font-semibold text-right">Debt Bal</th>
+                <th class="p-2 font-semibold text-right">IDC</th>
+                <th class="p-2 font-semibold text-right">Tax</th>
+                <th class="p-2 font-semibold text-right">Equity CF</th>
+                <th class="p-2 font-semibold text-right">Cum Equity</th>
+              </tr>
+            </thead>
+            <tbody id="s6ScheduleTbody" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- Sensitivity Analysis: 5x5 Matrix + Track Stress Tests -->
+      <section class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+        <!-- 5x5 Heatmap -->
+        <div class="lg:col-span-7 bg-white border border-slate-200 rounded-xl shadow-sm p-5 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h3 class="text-sm font-bold text-slate-900">2D Sensitivity Matrix (±10% Selling Price × Construction Cost)</h3>
+              <p class="text-xs text-slate-500">Full deterministic re-evaluation across all 25 price/cost combinations</p>
+            </div>
+            <div class="inline-flex rounded-lg border border-slate-300 bg-slate-50 p-0.5 text-[11px] font-semibold">
+              <button type="button" class="sens-metric-btn px-2.5 py-1 rounded-md bg-blue-800 text-white" data-metric="equity_irr_pct">Equity IRR</button>
+              <button type="button" class="sens-metric-btn px-2.5 py-1 rounded-md text-slate-600" data-metric="net_margin_pct">Net Margin</button>
+              <button type="button" class="sens-metric-btn px-2.5 py-1 rounded-md text-slate-600" data-metric="project_irr_pct">Proj IRR</button>
+              <button type="button" class="sens-metric-btn px-2.5 py-1 rounded-md text-slate-600" data-metric="project_npv_cr">NPV (₹Cr)</button>
+            </div>
+          </div>
+
+          <div class="overflow-x-auto">
+            <table id="s6MatrixTable" class="w-full border-collapse text-xs text-center tabular-nums"></table>
+          </div>
+        </div>
+
+        <!-- Track Specific Stress Comparison -->
+        <div class="lg:col-span-5 bg-white border border-slate-200 rounded-xl shadow-sm p-5 space-y-4">
+          <div class="border-b border-slate-100 pb-2.5">
+            <h3 id="s6StressTitle" class="text-sm font-bold text-slate-900">Scenario Stress Analysis</h3>
+            <p id="s6StressSub" class="text-xs text-slate-500">—</p>
+          </div>
+          <div id="s6StressBody" class="space-y-4 text-xs tabular-nums"></div>
+        </div>
+      </section>
+
+      <!-- Groq AI Investment Committee Memo & Deal Q&A -->
+      <section class="bg-white border border-purple-200 rounded-xl shadow-sm p-5 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-3 border-b border-purple-100 pb-3">
+          <div class="flex items-center gap-2.5">
+            <span class="inline-flex items-center justify-center w-7 h-7 rounded-lg bg-purple-700 text-white text-xs font-bold">IC</span>
+            <div>
+              <h3 class="text-sm font-bold text-slate-900">AI Investment Committee Memo &amp; Analyst Q&amp;A</h3>
+              <p class="text-xs text-slate-500">Synthesized by Groq from deterministic cash flows, sensitivity matrix, and IGR/RERA benchmarks</p>
+            </div>
+          </div>
+          <div class="flex items-center gap-2">
+            <span id="s6IcVerdict" class="hidden badge font-bold"></span>
+            <button id="btnRunIcMemo" type="button" class="px-3.5 py-1.5 rounded-lg bg-purple-700 hover:bg-purple-800 text-white text-xs font-semibold transition">
+              <span id="s6IcBtnText">Generate IC Memo</span>
+            </button>
+          </div>
+        </div>
+
+        <div id="s6IcMemoBody" class="text-xs text-slate-700 leading-relaxed space-y-2.5">
+          <p class="text-slate-500">Click "Generate IC Memo" for an executive Investment Committee summary grounded in your model numbers.</p>
+        </div>
+
+        <div class="pt-3 border-t border-slate-100 space-y-2.5 no-print">
+          <div class="flex flex-col sm:flex-row gap-2">
+            <input id="s6QaInput" type="text" class="form-input flex-1 text-xs" placeholder="Ask the Deal Analyst (e.g., Why is Equity IRR higher than Project IRR? What is the biggest downside risk?)" />
+            <button id="btnAskQa" type="button" class="px-4 py-2 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold transition shrink-0">
+              Ask Groq Analyst
+            </button>
+          </div>
+          <div id="s6QaAnswer" class="hidden p-3 rounded-lg bg-slate-50 border border-slate-200 text-xs text-slate-800 leading-relaxed"></div>
+        </div>
+      </section>
+
+    </div><!-- /#section6View -->
+  </main>
+
+  <!-- Architecture & Methodology Walkthrough Modal -->
+  <div id="methodologyModal" class="modal-backdrop hidden">
+    <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-4xl max-h-[88vh] flex flex-col overflow-hidden">
+      <div class="px-5 py-4 border-b border-slate-200 flex items-center justify-between bg-slate-50">
+        <div>
+          <h3 class="text-base font-bold text-slate-900">System Architecture, Data Sources &amp; Calculation Logic</h3>
+          <p class="text-xs text-slate-500">Embedded Walkthrough for Greenfield &amp; Society Redevelopment Feasibility</p>
+        </div>
+        <button id="btnCloseMethodology" type="button" class="p-1.5 rounded-lg hover:bg-slate-200 text-slate-500">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+
+      <div class="flex-1 overflow-auto p-6 space-y-6 text-xs text-slate-700 leading-relaxed">
+        <div>
+          <h4 class="text-sm font-bold text-slate-900 mb-2">1. Data Sources: User-Inputted vs. Inferred / Synthetic</h4>
+          <ul class="list-disc pl-5 space-y-1.5">
+            <li><strong>User-Inputted (Mandatory Core):</strong> Track (Greenfield vs. Redevelopment), Micro-Market, Plot Area, Zoning, Road Width, Acquisition Structure (Outright vs. JV), or Existing Members &amp; Existing Carpet Area.</li>
+            <li><strong>IGR Transaction Substitute (<code>data/igr_transactions.json</code> — 210 records):</strong> Supplies 2025–2026 Primary &amp; Resale median prices (₹/sq.ft RERA carpet) by configuration, 8-quarter YoY price escalation %, and Q4-2026 Ready Reckoner (ASR) rates across Bandra West, Thane West, and Kothrud.</li>
+            <li><strong>RERA Project Substitute (<code>data/rera_projects.json</code> — 15 projects):</strong> Supplies empirical Carpet-to-BUA efficiency ratios, Mixed-Use Res/Comm splits, unit configuration shares &amp; sizes, project construction durations, and quarterly absorption velocity %.</li>
+            <li><strong>Regulatory Benchmark Lookup (<code>data/regulatory_benchmarks.json</code>):</strong> Maps road-width FSI slabs (DCPR 2034 &amp; UDCPR), FSI/TDR/Fungible premium % of RR, Redevelopment member norms, and construction/financing cost defaults.</li>
+          </ul>
+        </div>
+
+        <div>
+          <h4 class="text-sm font-bold text-slate-900 mb-2">2. Input Parameters Taxonomy (Mandatory vs. Optional)</h4>
+          <div class="overflow-x-auto border border-slate-200 rounded-lg">
+            <table class="w-full text-left border-collapse text-[11px]">
+              <thead class="bg-slate-100 text-slate-800">
+                <tr>
+                  <th class="p-2">Section</th>
+                  <th class="p-2">Mandatory Inputs</th>
+                  <th class="p-2">Optional / Auto-Populated Defaults</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-100">
+                <tr><td class="p-2 font-semibold">1. Site &amp; Baseline</td><td class="p-2">Scenario, Location, Plot Area, Road Width, Zoning; Outright/JV or Members &amp; Existing Carpet</td><td class="p-2">Project Name, Land Cost (IGR RR × multiple), Stamp Duty %, JV Share/Deposit, Society Category</td></tr>
+                <tr><td class="p-2 font-semibold">2. FSI &amp; Entitlements</td><td class="p-2">None beyond defaults (validated Sale BUA &gt; 0)</td><td class="p-2">Base/Paid/Incentive/TDR/Fungible FSI; Extra Area %, Corpus, Escalated Transit Rent, Shifting, PAAA Stamp Duty</td></tr>
+                <tr><td class="p-2 font-semibold">3. Product Mix</td><td class="p-2">Active Config Shares summing to 100%</td><td class="p-2">Res/Comm Split, Carpet/BUA Efficiency, Avg Unit Sizes (all RERA-derived)</td></tr>
+                <tr><td class="p-2 font-semibold">4. Costs &amp; Outflows</td><td class="p-2">Non-negative unit costs</td><td class="p-2">Rehab vs. Sale Hard Costs, Soft Costs %, Contingency %, Approvals ₹/sf, Marketing %</td></tr>
+                <tr><td class="p-2 font-semibold">5. Revenue &amp; Finance</td><td class="p-2">Absorption &gt; 0%, Duration 4–32 Qtrs</td><td class="p-2">Base Prices, Escalation % (IGR-derived), Launch Pre-Sales %, Debt %, Interest %, WACC %, Tax %</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div>
+          <h4 class="text-sm font-bold text-slate-900 mb-2">3. Deterministic Financial Engine vs. Groq AI Layer</h4>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div class="bg-blue-50/70 border border-blue-200 rounded-lg p-3.5 space-y-1">
+              <div class="font-bold text-blue-950">Deterministic Python Engines (100% Exact Math)</div>
+              <p>All FSI build-up, Rehab vs. Sale area reconciliation, Concessional Rehab Fungible rules, month-by-month escalated transit rent, S-curve construction &amp; RERA milestone collections, Debt drawdown + IDC + cash sweep, Project/Equity IRR, NPV, Peak Funding, Payback, and the 25-cell 5×5 sensitivity grid run deterministically in Python.</p>
+            </div>
+            <div class="bg-purple-50/70 border border-purple-200 rounded-lg p-3.5 space-y-1">
+              <div class="font-bold text-purple-950">Groq LLM Layer (<code>openai/gpt-oss-120b</code>)</div>
+              <p>Handles unstructured natural-language deal intake (Quick-Fill &amp; Quick-Analysis modes), contextual sanity checks at each step, executive Investment Committee Memo synthesis, and interactive Deal Analyst Q&amp;A grounded strictly in verified model JSON—never performing raw financial arithmetic.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Data Explorer Modal (IGR & RERA Substitutes) -->
+  <div id="explorerModal" class="modal-backdrop hidden">
+    <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-5xl max-h-[86vh] flex flex-col overflow-hidden">
+      <div class="px-5 py-4 border-b border-slate-200 flex items-center justify-between">
+        <div>
+          <h3 class="text-base font-bold text-slate-900">Synthetic Market Data Explorer</h3>
+          <p class="text-xs text-slate-500">Underlying IGR Index-II Transactions &amp; MahaRERA Project Filings</p>
+        </div>
+        <button id="btnCloseExplorer" type="button" class="p-1.5 rounded-lg hover:bg-slate-100 text-slate-500">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+
+      <div class="px-5 py-3 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3">
+        <div class="inline-flex rounded-lg border border-slate-300 bg-white p-0.5">
+          <button type="button" id="tabIgrData" class="px-3 py-1 rounded-md text-xs font-semibold bg-blue-800 text-white">IGR Transactions</button>
+          <button type="button" id="tabReraData" class="px-3 py-1 rounded-md text-xs font-semibold text-slate-600 hover:text-slate-900">RERA Projects</button>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <select id="explorerLocFilter" class="form-input py-1 text-xs w-44">
+            <option value="">All Locations</option>
+            <option value="MUM_BANDRA_W">Bandra West (Mumbai)</option>
+            <option value="MMR_THANE_W">Thane West (MMR)</option>
+            <option value="PUN_KOTHRUD">Kothrud (Pune)</option>
+          </select>
+          <select id="explorerSubFilter" class="form-input py-1 text-xs w-40">
+            <option value="">All Types</option>
+            <option value="Primary Sale">Primary Sale</option>
+            <option value="Resale">Resale</option>
+          </select>
+          <span id="explorerCountBadge" class="text-xs font-semibold text-slate-600 ml-1"></span>
+        </div>
+      </div>
+
+      <div class="flex-1 overflow-auto p-4">
+        <table class="w-full text-left border-collapse text-xs">
+          <thead id="explorerThead" class="bg-slate-100 text-slate-700 sticky top-0"></thead>
+          <tbody id="explorerTbody" class="divide-y divide-slate-100 tabular-nums"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <script src="/app.js"></script>
+</body>
+</html>
