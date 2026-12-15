@@ -211,7 +211,8 @@ class FeasibilityHandler(BaseHTTPRequestHandler):
 
 def run() -> None:
     port = int(os.getenv("PORT", "8000"))
-    host = os.getenv("HOST", "127.0.0.1")
+    default_host = "0.0.0.0" if os.getenv("PORT") else "127.0.0.1"
+    host = os.getenv("HOST", default_host)
     server = ThreadingHTTPServer((host, port), FeasibilityHandler)
     print(f"Real Estate Feasibility Tool running at http://{host}:{port}")
     try:

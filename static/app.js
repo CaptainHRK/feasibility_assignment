@@ -2888,9 +2888,11 @@ function bindEvents() {
 async function init() {
   bindEvents();
   syncUiFromState();
-  await checkHealth();
-  await loadMarketContext(state.location_id);
-  await runEvaluate();
+  await Promise.all([
+    checkHealth(),
+    loadMarketContext(state.location_id),
+    runEvaluate(),
+  ]);
 }
 
 document.addEventListener("DOMContentLoaded", init);

@@ -335,11 +335,12 @@ def run_quick_analysis(brief_text: str) -> dict[str, Any]:
     parsed = parse_site_brief(brief_text)
     scenario = parsed.get("scenario") or "greenfield"
     location_id = parsed.get("location_id") or "MUM_BANDRA_W"
+    market_name = get_market_context(location_id)["micro_market"]
 
     s1: dict[str, Any] = {
         "scenario": scenario,
         "location_id": location_id,
-        "project_name": parsed.get("project_name") or f"{location_id} Quick Analysis",
+        "project_name": parsed.get("project_name") or f"{market_name} Quick Analysis",
         "plot_area_sqm": parsed.get("plot_area_sqm") or 2500.0,
         "road_width_m": parsed.get("road_width_m") or 18.3,
         "zoning": parsed.get("zoning") or "Residential",
