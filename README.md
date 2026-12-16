@@ -7,18 +7,17 @@ An AI-enabled Real Estate Financial Feasibility prototype supporting **Track 1: 
 ## Features
 
 - **Dual Workflow Modes:**
-  - **6-Step Guided Flow (Human-in-the-Loop):**
-    1. *Site & Baseline* (Plot geometry, zoning, road width, acquisition structure or existing society density)
-    2. *Regulatory FSI & Entitlements* (Base, Paid, Incentive, TDR, Fungible FSI, concessional rehab fungible rule, corpus, escalated transit rent, shifting/brokerage, PAAA stamp duty)
-    3. *Development & Product Mix* (Res/Comm BUA split, BUA-to-RERA Carpet efficiency ratios, JV area share deduction, unit configuration mix)
-    4. *Cost Structure & Statutory Outflows* (Land/JDA, FSI/TDR & municipal approvals, split Rehab vs. Saleable hard/soft/contingency costs, Q0 upfront cash)
-    5. *Revenue, Phasing & Financing* (Escalated selling prices, RERA milestone vs. uniform collections, debt drawdown/IDC/cash sweep, IRR, NPV, Peak Funding, Payback)
-    6. *Executive Feasibility Dashboard & Sensitivity* (Area Waterfall, Cost & Revenue breakdown, `Q0–QN` cash flow chart & CSV export, 5×5 Selling Price × Construction Cost matrix, Track-specific stress tests, Groq IC Memo & Analyst Q&A)
-  - **Automated Quick-Analysis Mode:** Paste a natural-language deal brief and run the full deterministic + AI model in one step.
+  - **4-Step Guided Flow + Always-Live KPI Bar (Human-in-the-Loop):**
+    1. *Site & Deal Setup* (Track 1 Greenfield Outright/JV vs. Track 2 Brownfield Society Redevelopment, Quick Presets, FSI stack & itemized member outflows sidebar, collapsible advanced FSI/rehab controls including `corpus_upfront_pct`, and full-building advisory parking/envelope checks)
+    2. *Mix, Pricing & Costs* (Elasticity-driven Ticket-Size & Product Mix Optimizer with 3 distinct trade-offs, constrained integer unit mix, 3 selectable CLP milestone plans, collapsible cost/capital benchmarks, and live Costing Split with interactive `i` formula drawers)
+    3. *Cashflow (`Y0–YN`)* (Year-on-Year Revenue Cash Inflow `%` & Individual Cost Outflow `%` tables, `Predict Sales Cash Inflow (AI + IGR)` using IGR transaction trends, `Predict Cost Outflows (Smart Logic)` using Bell/front-loaded/rent curves with hover `i` logic explanations, plus live Net CF & IRR ledger)
+    4. *Feasibility & AI Analyst Dashboard* (6 Decision KPIs, Area Waterfall, Cost & Revenue breakdown, `Y0–YN` annual cash flow chart & CSV export, 5×5 Selling Price × Construction Cost sensitivity, Side-by-Side Scenario Comparison, Groq IC Memo & Interactive What-If Analyst)
+  - **Automated 1-Click Quick-Analysis Mode:** Paste a natural-language deal brief and run the full deterministic + AI model in one step (syncing header KPIs and editable Step 1–3 inputs).
 - **IGR & RERA Grounded Synthetic Data (`data/`):**
   - `igr_transactions.json` / `.csv` (210 registered transactions across `2025-Q1` to `2026-Q4`)
   - `rera_projects.json` / `.csv` & `rera_unit_mix.csv` (15 MahaRERA-style projects)
-  - `regulatory_benchmarks.json` (`DCPR 2034` & `UDCPR` road-width slabs & cost norms)
+  - `regulatory_benchmarks.json` (`DCPR 2034` & `UDCPR` road-width slabs, cost norms, & advisory envelope/parking norms)
+  - `market_demand_curves.json` (configuration ticket-size elasticity curves & CLP collection templates)
 - **Embedded Architecture & Methodology Walkthrough:** Accessible directly in the UI (**Architecture & Logic** button) and documented in [ARCHITECTURE_AND_LOGIC.md](ARCHITECTURE_AND_LOGIC.md).
 
 ---

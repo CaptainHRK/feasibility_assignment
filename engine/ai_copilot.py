@@ -554,11 +554,12 @@ def generate_ic_memo(eval_s6: dict[str, Any]) -> dict[str, Any]:
                 upside_cell = c
 
     system_prompt = """You are the Chair of a Real Estate Investment Committee (IC) in Maharashtra, India.
-Given strictly verified deterministic feasibility outputs, 5x5 sensitivity corners, track stress tests, and IGR/RERA benchmarks, return ONLY valid JSON:
+Given strictly verified deterministic feasibility outputs, regulatory envelope norms, 5x5 sensitivity corners, track stress tests, and IGR/RERA benchmarks, return ONLY valid JSON:
 {
   "ic_verdict": "APPROVE" | "CONDITIONAL APPROVE" | "PASS / RESTRUCTURE",
   "executive_thesis": "2 concise sentences summarizing area waterfall, escalated revenue, net margin, Project/Equity IRR, NPV, and Peak Equity Funding.",
   "market_grounding": "1 concise sentence citing the IGR transaction price/escalation and RERA absorption benchmarks supporting the underwriting.",
+  "regulatory_note": "1 concise sentence summarizing FSI stack, parking bays, RG/setback or aviation NOC compliance from regulatory_envelope.",
   "downside_risk": "1 concise sentence analyzing the -10% price / +10% cost stress scenario and track-specific risk (rehab delay/extra area or land structure).",
   "conditions_or_next_step": "1 actionable IC condition or structural lever before capital commitment."
 }
@@ -576,6 +577,7 @@ Rules: Use ONLY numbers present in the JSON input. All *_cr values are in INR Cr
                 "rehab_bua_sqft": area.get("rehab_bua_sqft"),
                 "net_dev_saleable_carpet_sqft": area.get("net_dev_saleable_carpet_sqft"),
             },
+            "regulatory_envelope": es.get("regulatory_envelope"),
             "revenue_and_cost": rc,
             "returns_and_funding": rf,
             "sensitivity_corners": {
@@ -607,6 +609,7 @@ Rules: Use ONLY numbers present in the JSON input. All *_cr values are in INR Cr
         wacc = rf.get("wacc_hurdle_pa_pct") or 15.0
         verdict = "APPROVE" if p_irr >= wacc + 4 else ("CONDITIONAL APPROVE" if p_irr >= wacc else "PASS / RESTRUCTURE")
         down_irr = downside_cell.get("equity_irr_pct") if downside_cell else "N/A"
+        env = es.get("regulatory_envelope") or {}
         return {
             "ic_verdict": verdict,
             "executive_thesis": (
@@ -618,12 +621,354 @@ Rules: Use ONLY numbers present in the JSON input. All *_cr values are in INR Cr
                 f"Underwriting aligns with {es.get('micro_market')} IGR primary pricing (₹{igr.get('primary_res_median_sqft'):,.0f}/sf, +{igr.get('yoy_escalation_pct')}% YoY) "
                 f"and {rera.get('mean_quarterly_absorption_pct')}% quarterly RERA absorption."
             ),
+            "regulatory_note": (
+                f"Estimated {env.get('estimated_floors', '—')} floors (~{env.get('estimated_height_m', '—')}m) require ~{env.get('required_parking_bays', '—')} full-building parking bays"
+                + (" plus AAI aviation NOC." if env.get("aviation_noc_required") else ".")
+            ),
             "downside_risk": (
                 f"Under a severe -10% selling price and +10% construction cost shock, Equity IRR compresses to {down_irr}%."
             ),
             "conditions_or_next_step": "Lock pre-sales milestones and monitor construction timeline / cost escalation quarterly.",
             "ai_provider": "deterministic_fallback",
         }
+
+
+def explain_optimizer_result(opt_result: dict[str, Any]) -> dict[str, Any]:
+    """Generates a concise Groq rationale for the Ticket-Size & Product Mix Optimizer."""
+    base = opt_result.get("baseline") or {}
+    recs = opt_result.get("recommendations") or []
+    compact = {
+        "micro_market": opt_result.get("micro_market"),
+        "candidates_tested": opt_result.get("candidates_tested"),
+        "baseline": base,
+        "top_recommendations": [
+            {
+                "badge": r.get("badge"),
+                "strategy_label": r.get("strategy_label"),
+                "price_delta_pct": r.get("price_delta_pct"),
+                "base_res_price_sqft": r.get("base_res_price_sqft"),
+                "quarterly_absorption_pct": r.get("quarterly_absorption_pct"),
+                "avg_ticket_cr": r.get("avg_ticket_cr"),
+                "equity_irr_pct": r.get("equity_irr_pct"),
+                "project_npv_cr": r.get("project_npv_cr"),
+                "peak_equity_funding_cr": r.get("peak_equity_funding_cr"),
+            }
+            for r in recs
+        ],
+    }
+
+    system_prompt = """You are a Real Estate Product Mix & Pricing Strategist.
+Given verified optimizer outputs grounded in synthetic IGR/RERA demand elasticity curves, return ONLY valid JSON:
+{
+  "headline": "1 concise sentence recommending the best mix/pricing balance vs current baseline.",
+  "rationale": "1-2 concise sentences citing Equity IRR, NPV, Peak Equity, and elasticity-adjusted absorption speed."
+}
+Rules: Use ONLY numbers present in the JSON input."""
+
+    try:
+        out = _call_groq_json(system_prompt, json.dumps(compact, indent=2), temperature=0.2)
+        out["ai_provider"] = f"groq ({GROQ_MODEL})"
+        return out
+    except Exception:
+        top = recs[0] if recs else {}
+        return {
+            "headline": (
+                f"{top.get('strategy_label', 'Recommended mix')} at {top.get('price_delta_pct', 0):+d}% pricing "
+                f"lifts Equity IRR to {top.get('equity_irr_pct')}% vs {base.get('equity_irr_pct')}% baseline."
+            ),
+            "rationale": (
+                f"Across {opt_result.get('candidates_tested')} elasticity-adjusted simulations in {opt_result.get('micro_market')}, "
+                f"this mix targets ₹{top.get('avg_ticket_cr')} Cr average ticket size at {top.get('quarterly_absorption_pct')}%/qtr absorption, "
+                f"delivering ₹{top.get('project_npv_cr')} Cr NPV on ₹{top.get('peak_equity_funding_cr')} Cr peak equity."
+            ),
+            "ai_provider": "deterministic_fallback",
+        }
+
+
+_ALLOWED_WHAT_IF_FIELDS: dict[str, set[str]] = {
+    "section1": {
+        "plot_area_sqm",
+        "road_width_m",
+        "acquisition_structure",
+        "land_cost_cr",
+        "landowner_share_pct",
+        "existing_members_count",
+        "existing_carpet_sqft",
+    },
+    "section2": {
+        "extra_area_pct",
+        "corpus_per_sqft",
+        "monthly_rent_per_sqft",
+        "rent_duration_months",
+        "paid_fsi",
+        "tdr_fsi",
+        "incentive_fsi",
+        "fungible_pct",
+    },
+    "section3": {"residential_bua_pct", "commercial_bua_pct", "res_efficiency"},
+    "section4": {
+        "rehab_hard_cost_sqft",
+        "sale_res_hard_cost_sqft",
+        "sale_comm_hard_cost_sqft",
+        "soft_cost_pct",
+        "marketing_pct",
+    },
+    "section5": {
+        "base_res_price_sqft",
+        "base_comm_price_sqft",
+        "price_escalation_pa_pct",
+        "construction_quarters",
+        "launch_presales_pct",
+        "quarterly_absorption_pct",
+        "collection_mode",
+        "debt_ratio_pct",
+        "interest_rate_pa_pct",
+        "wacc_hurdle_pa_pct",
+    },
+}
+
+
+def _sanitize_overrides(raw: Any) -> dict[str, dict[str, Any]]:
+    if not isinstance(raw, dict):
+        return {}
+    clean: dict[str, dict[str, Any]] = {}
+    for sec, allowed in _ALLOWED_WHAT_IF_FIELDS.items():
+        sec_in = raw.get(sec)
+        if not isinstance(sec_in, dict):
+            continue
+        sec_clean: dict[str, Any] = {}
+        for k, v in sec_in.items():
+            if k not in allowed or v is None:
+                continue
+            if k in ("acquisition_structure", "collection_mode"):
+                s = str(v).strip()
+                if k == "acquisition_structure" and s in ("outright", "jv_revenue_share", "jv_area_share"):
+                    sec_clean[k] = s
+                elif k == "collection_mode" and s in ("rera_clp", "possession_20_80", "front_loaded", "uniform", "milestone"):
+                    sec_clean[k] = s
+            else:
+                try:
+                    sec_clean[k] = float(v)
+                except (TypeError, ValueError):
+                    continue
+        if sec_clean:
+            clean[sec] = sec_clean
+    if "section3" in clean:
+        s3c = clean["section3"]
+        if "residential_bua_pct" in s3c and "commercial_bua_pct" not in s3c:
+            s3c["commercial_bua_pct"] = round(max(0.0, 100.0 - float(s3c["residential_bua_pct"])), 1)
+        elif "commercial_bua_pct" in s3c and "residential_bua_pct" not in s3c:
+            s3c["residential_bua_pct"] = round(max(0.0, 100.0 - float(s3c["commercial_bua_pct"])), 1)
+    return clean
+
+
+def _fallback_what_if_overrides(question: str, resolved_inputs: dict[str, Any]) -> dict[str, Any]:
+    q = question.lower()
+    overrides: dict[str, dict[str, Any]] = {}
+    s2 = resolved_inputs.get("section2") or {}
+    s4 = resolved_inputs.get("section4") or {}
+    s5 = resolved_inputs.get("section5") or {}
+
+    m_extra = re.search(r"extra\s*(?:free)?\s*area\s*(?:is|to|at|=|of)?\s*(\d+(?:\.\d+)?)\s*%", q)
+    if m_extra:
+        overrides.setdefault("section2", {})["extra_area_pct"] = float(m_extra.group(1))
+
+    m_debt = re.search(r"debt\s*(?:ratio|ltv)?\s*(?:is|to|at|=|of)?\s*(\d+(?:\.\d+)?)\s*%", q)
+    if m_debt:
+        overrides.setdefault("section5", {})["debt_ratio_pct"] = float(m_debt.group(1))
+
+    m_abs = re.search(r"absorption\s*(?:rate|velocity)?\s*(?:is|to|at|=|of)?\s*(\d+(?:\.\d+)?)\s*%", q)
+    if m_abs:
+        overrides.setdefault("section5", {})["quarterly_absorption_pct"] = float(m_abs.group(1))
+
+    m_price_pct = re.search(
+        r"(?:selling\s*price|price|rate)\s*(?:goes\s*)?(?:is|up|by|to|\+|increases?|rises?|hikes?|drops?|cuts?|reduces?|decreases?|down|-)\s*([+-]?\d+(?:\.\d+)?)\s*%",
+        q,
+    )
+    if m_price_pct:
+        full_match = m_price_pct.group(0)
+        delta = float(m_price_pct.group(1))
+        if any(w in full_match for w in ("drop", "down", "cut", "reduce", "decrease", "-")):
+            delta = -abs(delta)
+        mult = 1.0 + delta / 100.0
+        overrides.setdefault("section5", {})["base_res_price_sqft"] = round(float(s5.get("base_res_price_sqft", 20000)) * mult, 0)
+        if float(s5.get("base_comm_price_sqft", 0)) > 0:
+            overrides["section5"]["base_comm_price_sqft"] = round(float(s5["base_comm_price_sqft"]) * mult, 0)
+
+    m_cost_pct = re.search(
+        r"(?:construction|hard)\s*cost\s*(?:goes\s*)?(?:is|up|by|\+|increases?|rises?|hikes?|drops?|cuts?|reduces?|decreases?|down|-)\s*([+-]?\d+(?:\.\d+)?)\s*%",
+        q,
+    )
+    if m_cost_pct:
+        full_cost = m_cost_pct.group(0)
+        delta = float(m_cost_pct.group(1))
+        if any(w in full_cost for w in ("drop", "down", "cut", "reduce", "decrease", "-")):
+            delta = -abs(delta)
+        mult = 1.0 + delta / 100.0
+        overrides.setdefault("section4", {})["sale_res_hard_cost_sqft"] = round(float(s4.get("sale_res_hard_cost_sqft", 3400)) * mult, 0)
+        overrides["section4"]["sale_comm_hard_cost_sqft"] = round(float(s4.get("sale_comm_hard_cost_sqft", 3800)) * mult, 0)
+        overrides["section4"]["rehab_hard_cost_sqft"] = round(float(s4.get("rehab_hard_cost_sqft", 2900)) * mult, 0)
+
+    if "20:80" in q or "possession" in q:
+        overrides.setdefault("section5", {})["collection_mode"] = "possession_20_80"
+    elif "front" in q:
+        overrides.setdefault("section5", {})["collection_mode"] = "front_loaded"
+    elif "uniform" in q:
+        overrides.setdefault("section5", {})["collection_mode"] = "uniform"
+    elif "rera clp" in q or "standard clp" in q:
+        overrides.setdefault("section5", {})["collection_mode"] = "rera_clp"
+
+    if "jv" in q and "revenue" in q:
+        overrides.setdefault("section1", {})["acquisition_structure"] = "jv_revenue_share"
+    elif "jv" in q and "area" in q:
+        overrides.setdefault("section1", {})["acquisition_structure"] = "jv_area_share"
+    elif "outright" in q:
+        overrides.setdefault("section1", {})["acquisition_structure"] = "outright"
+
+    m_delay = re.search(r"(?:delay|delays|delayed|extend|extended|slip|slips)\s*(?:by|of)?\s*(\d+)\s*(?:q|qtr|qtrs|quarter|quarters)", q)
+    if m_delay:
+        dq = int(m_delay.group(1))
+        overrides.setdefault("section5", {})["construction_quarters"] = int(s5.get("construction_quarters", 14)) + dq
+        if "rent_duration_months" in s2:
+            overrides.setdefault("section2", {})["rent_duration_months"] = int(s2.get("rent_duration_months", 42)) + dq * 3
+
+    return overrides
+
+
+def run_what_if_analyst(model_payload: dict[str, Any], question: str) -> dict[str, Any]:
+    """
+    Interactive Groq What-If Analyst:
+      1. Extracts structured parameter overrides from natural language (if any).
+      2. Runs deterministic Python evaluate_section6 on Base vs Modified.
+      3. Synthesizes exact Base vs What-If delta using Groq without hallucinating math.
+    """
+    from copy import deepcopy
+    from engine.sensitivity_engine import evaluate_section6
+
+    q = (question or "").strip()
+    if not q:
+        raise ValueError("Please enter a question.")
+
+    base_s6 = evaluate_section6(model_payload)
+    if not base_s6.get("valid"):
+        raise ValueError("Complete valid model inputs before asking the Deal Analyst.")
+
+    resolved = deepcopy(base_s6["resolved_inputs"])
+    es = base_s6["executive_summary"]
+
+    extract_prompt = """You classify a real estate financial analyst question.
+If the user is asking a "what-if" scenario that changes model inputs (e.g. price +/-%, construction cost +/-%, extra area %, rent, debt %, construction quarters, absorption %, 20:80 possession plan, JV vs outright), extract the exact target parameter values using the CURRENT INPUTS below.
+Return ONLY valid JSON:
+{
+  "is_what_if": boolean,
+  "change_summary": "short 1-sentence summary of parameter change or empty string",
+  "overrides": {
+    "section1": {},
+    "section2": {},
+    "section3": {},
+    "section4": {},
+    "section5": {}
+  }
+}
+Allowed keys:
+- section1: plot_area_sqm, road_width_m, acquisition_structure ("outright"|"jv_revenue_share"|"jv_area_share"), land_cost_cr, landowner_share_pct, existing_members_count, existing_carpet_sqft
+- section2: extra_area_pct, corpus_per_sqft, monthly_rent_per_sqft, rent_duration_months, paid_fsi, tdr_fsi, incentive_fsi, fungible_pct
+- section3: residential_bua_pct, commercial_bua_pct, res_efficiency
+- section4: rehab_hard_cost_sqft, sale_res_hard_cost_sqft, sale_comm_hard_cost_sqft, soft_cost_pct, marketing_pct
+- section5: base_res_price_sqft, base_comm_price_sqft, price_escalation_pa_pct, construction_quarters, launch_presales_pct, quarterly_absorption_pct, collection_mode ("rera_clp"|"possession_20_80"|"front_loaded"|"uniform"), debt_ratio_pct, interest_rate_pa_pct, wacc_hurdle_pa_pct
+Rules: For relative changes like "+10% selling price", compute the new absolute number from CURRENT INPUTS. Only include keys that actually change."""
+
+    extract_user = json.dumps(
+        {
+            "question": q,
+            "scenario": es.get("scenario"),
+            "current_inputs": {
+                "section1": resolved["section1"],
+                "section2": resolved["section2"],
+                "section4": resolved["section4"],
+                "section5": resolved["section5"],
+            },
+        },
+        indent=2,
+    )
+
+    overrides: dict[str, dict[str, Any]] = {}
+    change_summary = ""
+    provider_tag = f"groq ({GROQ_MODEL})"
+    try:
+        parsed_q = _call_groq_json(extract_prompt, extract_user, temperature=0.05)
+        if parsed_q.get("is_what_if"):
+            overrides = _sanitize_overrides(parsed_q.get("overrides"))
+            change_summary = str(parsed_q.get("change_summary") or "").strip()
+    except Exception:
+        provider_tag = "deterministic_fallback"
+        overrides = _fallback_what_if_overrides(q, resolved)
+        if overrides:
+            change_summary = "Applied detected parameter overrides."
+
+    if overrides:
+        mod_payload = deepcopy(resolved)
+        for sec, kv in overrides.items():
+            mod_payload.setdefault(sec, {}).update(kv)
+        # Re-phase annual timing automatically if structure, delay, absorption, or CLP changed
+        if any(k in (overrides.get("section5") or {}) for k in ("collection_mode", "construction_quarters", "launch_presales_pct", "quarterly_absorption_pct")) or "acquisition_structure" in (overrides.get("section1") or {}):
+            mod_payload.setdefault("section5", {}).pop("annual_cashflow", None)
+        mod_s6 = evaluate_section6(mod_payload)
+        if mod_s6.get("valid") and mod_s6.get("executive_summary"):
+            mod_es = mod_s6["executive_summary"]
+            base_rf = es["returns_and_funding"]
+            mod_rf = mod_es["returns_and_funding"]
+            base_rc = es["revenue_and_cost"]
+            mod_rc = mod_es["revenue_and_cost"]
+
+            delta_ctx = {
+                "question": q,
+                "change_summary": change_summary,
+                "overrides_applied": overrides,
+                "base": {
+                    "dev_rev_cr": base_rc["dev_escalated_rev_cr"],
+                    "net_margin_pct": base_rc["net_margin_pct"],
+                    "project_irr_pct": base_rf["project_irr_pct"],
+                    "equity_irr_pct": base_rf["equity_irr_pct"],
+                    "project_npv_cr": base_rf["project_npv_cr"],
+                    "peak_equity_funding_cr": base_rf["peak_equity_funding_cr"],
+                    "payback_years": base_rf["payback_years"],
+                },
+                "what_if": {
+                    "dev_rev_cr": mod_rc["dev_escalated_rev_cr"],
+                    "net_margin_pct": mod_rc["net_margin_pct"],
+                    "project_irr_pct": mod_rf["project_irr_pct"],
+                    "equity_irr_pct": mod_rf["equity_irr_pct"],
+                    "project_npv_cr": mod_rf["project_npv_cr"],
+                    "peak_equity_funding_cr": mod_rf["peak_equity_funding_cr"],
+                    "payback_years": mod_rf["payback_years"],
+                },
+            }
+
+            synth_prompt = """You are a Senior Real Estate Financial Analyst explaining a verified deterministic What-If simulation.
+Return ONLY valid JSON:
+{
+  "answer": "2-4 concise sentences comparing Base vs What-If metrics (Equity IRR, Project IRR, NPV, Peak Equity, Net Margin) using ONLY numbers from the JSON input."
+}"""
+            try:
+                out = _call_groq_json(synth_prompt, json.dumps(delta_ctx, indent=2), temperature=0.2)
+                ans_text = out.get("answer", "")
+            except Exception:
+                provider_tag = "deterministic_fallback"
+                b, w = delta_ctx["base"], delta_ctx["what_if"]
+                ans_text = (
+                    f"What-If ({change_summary or 'scenario override'}): Equity IRR moves from {b['equity_irr_pct']}% to {w['equity_irr_pct']}%, "
+                    f"Project IRR from {b['project_irr_pct']}% to {w['project_irr_pct']}%, and Project NPV from ₹{b['project_npv_cr']} Cr to ₹{w['project_npv_cr']} Cr. "
+                    f"Peak Equity shifts from ₹{b['peak_equity_funding_cr']} Cr to ₹{w['peak_equity_funding_cr']} Cr with a {w['net_margin_pct']}% net margin."
+                )
+
+            return {
+                "answer": ans_text,
+                "ai_provider": provider_tag,
+                "what_if_delta": delta_ctx,
+            }
+
+    return answer_deal_question(base_s6, q)
 
 
 def answer_deal_question(eval_s6: dict[str, Any], question: str) -> dict[str, Any]:
@@ -664,4 +1009,144 @@ Return ONLY valid JSON:
                 f"and ₹{rf.get('peak_equity_funding_cr')} Cr peak equity funding ({rf.get('equity_peak_quarter')})."
             ),
             "ai_provider": "deterministic_fallback",
+        }
+
+
+def predict_sales_cash_inflow(model_payload: dict[str, Any], horizon_years: int | None = None) -> dict[str, Any]:
+    """
+    AI-grounded Year-on-Year Sales Revenue Cash Inflow Predictor.
+    Analyzes synthetic IGR transaction quarterly trends (volume, rate growth, primary vs. resale),
+    RERA quarterly absorption, active CLP collection plan, and track (Greenfield vs. Brownfield).
+    Always returns percentages summing strictly to 100.0% over Y0..YN.
+    """
+    from copy import deepcopy
+    from engine.cashflow_engine import _normalize_pct_list, evaluate_section5
+    from engine.market_data import get_market_context
+    from engine.sensitivity_engine import _resolve_full_inputs
+
+    resolved = _resolve_full_inputs(model_payload)
+    # Use market-driven velocity (ignore custom annual_cashflow override when predicting baseline inflow)
+    clean_payload = deepcopy(resolved)
+    clean_payload.get("section5", {}).pop("annual_cashflow", None)
+    ev5 = evaluate_section5(clean_payload)
+    if not ev5.get("checkpoint"):
+        raise ValueError("Complete valid site, mix & pricing inputs before predicting sales inflows.")
+
+    cp5 = ev5["checkpoint"]
+    cf_state = cp5["cashflow_table_state"]
+    target_h = max(2, min(8, int(horizon_years or cf_state["horizon_years"])))
+    n_cols = target_h + 1
+
+    baseline_pct = list(cf_state["inflow_pct"])
+    if len(baseline_pct) != n_cols:
+        baseline_pct = _normalize_pct_list((baseline_pct + [0.0] * n_cols)[:n_cols])
+
+    loc_id = cp5["location_id"]
+    ctx = get_market_context(loc_id)
+    igr = ctx["igr_summary"]
+    rera = ctx["rera_summary"]
+    rev_sum = cp5["revenue_summary"]
+    hor = cp5["horizon"]
+    scenario = cp5["scenario"]
+
+    q_trend = igr.get("quarterly_trend", [])
+    vol_2025 = sum(t.get("txn_count", 0) for t in q_trend if str(t.get("quarter", "")).startswith("2025"))
+    vol_2026 = sum(t.get("txn_count", 0) for t in q_trend if str(t.get("quarter", "")).startswith("2026"))
+    vol_growth_pct = round(((vol_2026 / vol_2025) - 1.0) * 100.0, 1) if vol_2025 > 0 else 0.0
+
+    prompt_ctx = {
+        "scenario": scenario,
+        "acquisition_structure": cp5.get("acquisition_structure"),
+        "micro_market": cp5["micro_market"],
+        "horizon_years": target_h,
+        "year_labels": [f"Y{i}" for i in range(n_cols)],
+        "construction_years": hor["const_years"],
+        "collection_plan": rev_sum["collection_label"],
+        "total_dev_revenue_cr": rev_sum["dev_escalated_rev_cr"],
+        "igr_market_signals": {
+            "primary_res_median_sqft": igr["primary_res_median_sqft"],
+            "resale_res_median_sqft": igr["resale_res_median_sqft"],
+            "yoy_price_escalation_pct": igr["yoy_escalation_pct"],
+            "txn_volume_2025": vol_2025,
+            "txn_volume_2026": vol_2026,
+            "txn_volume_momentum_pct": vol_growth_pct,
+            "quarterly_trend": [
+                {"q": t["quarter"], "prim": t["primary_median"], "txns": t["txn_count"]} for t in q_trend
+            ],
+        },
+        "rera_signals": {
+            "mean_quarterly_absorption_pct": rera["mean_quarterly_absorption_pct"],
+            "mean_duration_quarters": rera["mean_duration_quarters"],
+        },
+        "clp_baseline_year_pct": baseline_pct,
+    }
+
+    system_prompt = """You are a Real Estate Sales Velocity & Cash-Flow Strategist in Maharashtra, India.
+Analyze the historical IGR transaction trend, RERA absorption velocity, Collection Plan (CLP), and track (Greenfield vs. Brownfield Redevelopment) to forecast the realistic Year-on-Year Sales Collection % split across year_labels (Y0..YN).
+Rules:
+- For both Greenfield and Brownfield, Year 0 (Y0) is pre-IOD/approvals/society-vacating so Y0 collection is typically 0% (or <=5% only on fast-track pre-launch).
+- For Brownfield Redevelopment, early launch picks up in Y1-Y2 once member rehab vacating & IOD/CC are secured, with OC tranche peaking in construction_years.
+- Respect collection_plan: e.g., if '20:80 Possession-Linked', ~75-85% of collections cluster in the OC/completion year and post-OC years; if 'Standard RERA CLP', collections track construction S-curve + booking velocity.
+- Return ONLY valid JSON:
+{
+  "inflow_pct": [list of exact length len(year_labels), non-negative numbers summing to 100],
+  "logic_summary": "2-3 concise sentences explaining the predicted curve citing IGR transaction volume/escalation, RERA absorption, CLP plan, and track specifics.",
+  "yearly_rationale": ["1 short phrase per year matching year_labels"]
+}"""
+
+    try:
+        raw_ai = _call_groq_json(system_prompt, json.dumps(prompt_ctx, indent=2), temperature=0.15)
+        raw_pcts = raw_ai.get("inflow_pct") or []
+        if not isinstance(raw_pcts, list) or len(raw_pcts) != n_cols:
+            raise ValueError("LLM returned mismatched year vector length")
+        norm_pcts = _normalize_pct_list([max(0.0, float(x)) for x in raw_pcts])
+        rationale = [str(r) for r in (raw_ai.get("yearly_rationale") or [])][:n_cols]
+        while len(rationale) < n_cols:
+            rationale.append("Sales collection milestone")
+        return {
+            "horizon_years": target_h,
+            "inflow_pct": norm_pcts,
+            "logic_summary": str(raw_ai.get("logic_summary") or "").strip()
+            or f"Predicted using {cp5['micro_market']} IGR historical demand and {rev_sum['collection_label']} milestones.",
+            "yearly_rationale": rationale,
+            "ai_provider": f"groq ({GROQ_MODEL})",
+        }
+    except Exception:
+        # Deterministic IGR-weighted prediction aligned to CLP & track
+        oc_yr = min(target_h, max(1, int(hor["const_years"])))
+        clp_mode = rev_sum.get("collection_mode", "rera_clp")
+        # Slight velocity tilt from IGR yoy price & transaction momentum
+        weights = list(baseline_pct)
+        if scenario == "redevelopment" and target_h >= 3:
+            # Society vacating / CC drag trims ~15% of Year 1 collections into Year 2
+            shift = weights[1] * 0.15
+            weights[1] = max(0.0, weights[1] - shift)
+            weights[min(2, target_h)] += shift
+        if vol_growth_pct > 5.0 and clp_mode != "possession_20_80" and target_h >= 2:
+            # Positive IGR transaction momentum pulls forward 8% of final-year tail into Y1-Y2
+            pull = weights[target_h] * 0.08
+            weights[target_h] = max(0.0, weights[target_h] - pull)
+            weights[1] += pull * 0.6
+            weights[min(2, target_h)] += pull * 0.4
+        norm_pcts = _normalize_pct_list(weights)
+        rationale = []
+        for y in range(n_cols):
+            if y == 0:
+                rationale.append("Y0: Approvals / Site prep (0% bookings)")
+            elif y == oc_yr:
+                rationale.append(f"Y{y}: OC handover milestone + final slabs")
+            elif y < oc_yr:
+                rationale.append(f"Y{y}: Launch/RERA velocity @ {rera['mean_quarterly_absorption_pct']}%/qtr")
+            else:
+                rationale.append(f"Y{y}: Post-OC ready-inventory liquidation")
+        return {
+            "horizon_years": target_h,
+            "inflow_pct": norm_pcts,
+            "logic_summary": (
+                f"Analyzed {igr['total_transactions']} {cp5['micro_market']} IGR deals (+{igr['yoy_escalation_pct']}%/yr price growth, "
+                f"{vol_growth_pct:+.1f}% 2026 vs 2025 volume change) and {rera['mean_quarterly_absorption_pct']}%/qtr RERA absorption under {rev_sum['collection_label']} "
+                f"for {'Brownfield Redevelopment' if scenario == 'redevelopment' else 'Greenfield'} delivery by Y{oc_yr}."
+            ),
+            "yearly_rationale": rationale,
+            "ai_provider": "deterministic_igr_fallback",
         }

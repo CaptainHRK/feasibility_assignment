@@ -40,6 +40,14 @@ def load_regulatory_benchmarks() -> dict[str, Any]:
     return json.loads(path.read_text(encoding="utf-8"))
 
 
+@lru_cache(maxsize=1)
+def load_market_demand_curves() -> dict[str, Any]:
+    path = DATA_DIR / "market_demand_curves.json"
+    if not path.is_file():
+        return {"demand_curves": {}, "collection_templates": []}
+    return json.loads(path.read_text(encoding="utf-8"))
+
+
 def _percentile(sorted_vals: list[float], pct: float) -> float:
     if not sorted_vals:
         return 0.0
@@ -149,6 +157,66 @@ def get_market_context(location_id: str) -> dict[str, Any]:
             "plot_area_max_sqm": max(p["plot_area_sqm"] for p in projs),
         },
         "regulatory": reg,
+        "demand_curves": load_market_demand_curves().get("demand_curves", {}).get(location_id, {}),
+        "collection_templates": load_market_demand_curves().get("collection_templates", []),
+    }
+
+
+def compute_regulatory_envelope(
+    location_id: str,
+    plot_area_sqm: float,
+    road_width_m: float,
+    total_permissible_bua_sqft: float,
+    total_res_carpet_sqft: float = 0.0,
+    total_comm_carpet_sqft: float = 0.0,
+) -> dict[str, Any]:
+    """
+    Advisory physical envelope, open-space, height, and parking check
+    derived strictly from synthetic regulatory_benchmarks.json norms.
+    Accepts full-building residential & commercial carpet (including JV landowner
+    and Track 2 rehab units) so mandatory ECS bays reflect full project occupancy.
+    """
+    reg = load_regulatory_benchmarks()[location_id]
+    env = reg.get("envelope_and_parking") or {}
+    plot_sqft = max(1.0, plot_area_sqm * SQM_TO_SQFT)
+    cov = float(env.get("ground_coverage_pct", 0.40))
+    footprint_sqft = plot_sqft * cov
+    est_floors = max(1, int(round(total_permissible_bua_sqft / max(footprint_sqft, 1.0))))
+    floor_h = float(env.get("est_floor_height_m", 3.05))
+    est_height_m = round(est_floors * floor_h, 1)
+    aviation_thresh = float(env.get("aviation_noc_height_m", 45.0))
+
+    rg_thresh = float(env.get("rg_open_space_min_sqm_threshold", 1000.0))
+    rg_req = plot_area_sqm >= rg_thresh
+    rg_pct = float(env.get("rg_open_space_pct", 10.0)) if rg_req else 0.0
+    rg_sqm = round(plot_area_sqm * (rg_pct / 100.0), 1)
+
+    res_bays = (total_res_carpet_sqft / 1000.0) * float(env.get("parking_bays_per_1000sqft_res", 1.2))
+    comm_bays = (total_comm_carpet_sqft / 1000.0) * float(env.get("parking_bays_per_1000sqft_comm", 1.8))
+    total_bays = int(round(res_bays + comm_bays))
+
+    flags: list[str] = []
+    if road_width_m < 9.0:
+        flags.append(f"Road width ({road_width_m}m < 9m) restricts TDR/paid FSI and high-rise fire tender access.")
+    if est_height_m >= aviation_thresh:
+        flags.append(f"Estimated tower height (~{est_height_m}m / {est_floors} floors) triggers AAI aviation height NOC.")
+    if rg_req:
+        flags.append(f"Plot >= {rg_thresh:,.0f} sq. m.: reserve {rg_pct:.0f}% ({rg_sqm:,.0f} sq. m.) Recreational Ground (RG).")
+    if total_bays > 0:
+        flags.append(
+            f"Estimated mandatory full-building parking: ~{total_bays} ECS bays (incl. rehab/JV units; plan podium/basement levels)."
+        )
+
+    return {
+        "front_setback_m": float(env.get("front_setback_m", 4.5)),
+        "side_rear_setback_m": float(env.get("side_rear_setback_m", 3.0)),
+        "rg_open_space_required": rg_req,
+        "rg_open_space_sqm": rg_sqm,
+        "estimated_floors": est_floors,
+        "estimated_height_m": est_height_m,
+        "aviation_noc_required": est_height_m >= aviation_thresh,
+        "required_parking_bays": total_bays,
+        "advisory_flags": flags,
     }
 
 

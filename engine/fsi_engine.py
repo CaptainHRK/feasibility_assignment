@@ -345,6 +345,7 @@ def evaluate_section2(payload: dict[str, Any]) -> dict[str, Any]:
             "rehab_paaa_stamp_duty_cr": round(rehab_paaa_sd_inr / CRORE, 2),
             "total_member_outflows_cr": round(total_member_inr / CRORE, 2),
             "q0_upfront_member_outflows_cr": round(q0_member_inr / CRORE, 2),
+            "upfront_rent_months": upfront_rent_months,
         }
 
         # Extra-area trade-off table (-5%, Current, +5%)

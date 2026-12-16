@@ -24,8 +24,8 @@ The tool strictly distinguishes **User-Inputted Site Parameters** from **Data-De
      - Unit configuration mix shares (`1BHK`, `2BHK`, `3BHK`, `4BHK`, `Retail`) and average unit RERA carpet sizes.
      - Mean construction duration (quarters) and quarterly absorption velocity (`%` of inventory/quarter).
 
-3. **Regulatory & Cost Benchmark Lookup (`data/regulatory_benchmarks.json`)**
-   - **Coverage:** Road-width FSI slabs (`<9m`, `9–12m`, `12–18m`, `18–24m`, `24m+`) under `DCPR 2034` (Mumbai) and `UDCPR` (Thane & Pune), statutory FSI/TDR/Fungible premium percentages of Ready Reckoner rate, redevelopment member entitlement norms, construction hard/soft cost benchmarks, and financing defaults.
+3. **Regulatory, Envelope & Demand Benchmarks (`data/regulatory_benchmarks.json` & `data/market_demand_curves.json`)**
+   - **Coverage:** Road-width FSI slabs (`<9m`, `9–12m`, `12–18m`, `18–24m`, `24m+`) under `DCPR 2034` (Mumbai) and `UDCPR` (Thane & Pune), statutory FSI/TDR/Fungible premium percentages of Ready Reckoner rate, redevelopment member entitlement norms, advisory full-building parking/setback/height envelope norms (including JV landowner & rehab occupancy), construction hard/soft cost benchmarks, configuration demand elasticities, and CLP collection templates (`Standard RERA CLP`, `20:80 Possession-Linked`, `Front-Loaded`, `Uniform`).
 
 ---
 
@@ -55,18 +55,19 @@ Both **Guided Step-by-Step Mode** (`Sections 1 → 6`) and **Automated Quick-Ana
    - **Rehab PAAA Stamp Duty:** `Extra Free Carpet × Residential RR Rate × PAAA Stamp Duty % + (Members × ₹1,000)`.
 
 2. **Area Reconciliation & Product Mix (`engine/product_mix_engine.py`):**
-   - Splits `Net Developer Sale BUA` into Residential & Commercial BUA, applies efficiency ratios to obtain Gross RERA Carpet, isolates non-carpet circulation/common BUA (cost-bearing in Section 4), deducts `Landowner Area Share` (if `jv_area_share`), and reconciles exact unit counts & ticket sizes.
+   - Splits `Net Developer Sale BUA` into Residential & Commercial BUA, applies efficiency ratios to obtain Gross RERA Carpet, isolates non-carpet circulation/common BUA (cost-bearing in Section 4), deducts `Landowner Area Share` (if `jv_area_share`), and fits integer units via constrained largest-remainder within sanctioned FSI carpet (`reconciled_dev_carpet_sqft <= net_dev_saleable_carpet_sqft`).
 
 3. **Split Cost Structure (`engine/cost_engine.py`):**
    - Models `Land / JDA` (treating JV refundable deposit strictly as a `Q0` cash outlay refunded at OC, not P&L cost), `Statutory Approvals & FSI/TDR`, `Member Rehab Outflows`, split `Rehab vs. Saleable Construction (Hard + Soft + Contingency)`, and `Marketing Overheads`.
 
-4. **Phased Cash Flows, Debt/IDC & Returns (`engine/cashflow_engine.py`):**
-   - **Bookings & Collections (`Q0..QN`):** Escalated bookings `(1 + esc_pa)^((q-1)/4)` collected via RERA construction-linked milestones (`10%` booking + `85%` S-curve construction + `5%` OC).
-   - **Debt & Cash Sweep:** Construction debt draws against negative operating cash flows from `Q1` onward up to `Debt Ratio × (Construction + Statutory)`, accrues quarterly IDC (`interest_pa / 4`), and sweeps surplus operating cash to repay interest & principal before equity distributions.
-   - **Metrics:** Exact bisection solver for **Project IRR** (unlevered) and **Equity IRR** (levered), annualized via `(1 + r_q)^4 - 1`; **Project NPV** discounted at WACC; **Peak Funding** (`min(cumulative CF)`); and linearly interpolated **Payback Period**.
+4. **Year-on-Year Cash Flows (`Y0..YN`), Smart Phasing & Returns (`engine/cashflow_engine.py`):**
+   - **Step 2 → Step 3 Value-to-Timing Continuity:** Step 2 fixes escalated developer revenue and individual cost buckets (`₹ Cr`) on FSI-sanctioned `dev_res_carpet_sqft` / `dev_comm_carpet_sqft`; Step 3 allocates 100% of Revenue and 100% of each Cost Bucket across `Year 0 … Year N` (`%` per year, strictly validated to `100%` row sums).
+   - **Automation Predictors:** `predict_sales_cash_inflow()` analyzes historical IGR transaction volume/escalation + RERA absorption + CLP milestones for `Y0..YN` revenue `%`; `predict_cost_cash_outflow()` applies Bell-curve construction (`Y1..OC`), `Y0` upfront Land/JDA/Shifting/PAAA/Q0 statutory, OC-linked Corpus, and ongoing Transit Rent for both Greenfield & Brownfield.
+   - **Debt & Cash Sweep:** Construction debt draws against negative annual operating cash flows from `Y1` onward up to `Debt Ratio × (Construction + Statutory)`, accrues annual IDC (`Opening Debt × interest_pa`), and sweeps surplus cash to repay principal before equity distributions.
+   - **Metrics:** Exact bisection solver on `unlevered_cf[0..N]` (**Project IRR**) and `equity_cf[0..N]` (**Equity IRR**); **Project NPV** discounted at WACC; **Peak Equity** (`min(cumulative equity CF)`); and linearly interpolated **Payback Period**.
 
-5. **Sensitivity & Track Stress (`engine/sensitivity_engine.py`):**
-   - Full deterministic re-evaluation across a **5×5 Selling Price (`-10%..+10%`) × Construction Cost (`-10%..+10%`)** grid, plus Track 2 **Extra Area % & Construction Delay** stress tests and Track 1 **Outright vs. JV Revenue/Area Share** comparison.
+5. **Sensitivity, Mix Optimization & Envelope (`engine/sensitivity_engine.py`):**
+   - Full deterministic re-evaluation across a **5×5 Selling Price (`-10%..+10%`) × Construction Cost (`-10%..+10%`)** grid (preserving Step 3 custom `Y0..YN` phasing), Track 2 **Extra Area % & Construction Delay** stress tests, Track 1 **Outright vs. JV Revenue/Area Share** comparison, full-building **Regulatory Envelope & Parking Check**, and an **elasticity-adjusted Ticket-Size & Product Mix Optimizer** (`POST /api/optimize-mix`) surfacing 3 distinct IRR / NPV / Peak-Equity strategies.
 
 ---
 
@@ -75,6 +76,8 @@ Both **Guided Step-by-Step Mode** (`Sections 1 → 6`) and **Automated Quick-Ana
 All LLM calls run via **Groq (`openai/gpt-oss-120b`)** in `engine/ai_copilot.py` (with offline deterministic fallbacks):
 - **Where AI Adds Value:**
   1. **Natural-Language Intake (`parse_site_brief` & Quick-Analysis Mode):** Translates unstructured broker/society briefs into validated Section 1 inputs and unit conversions (`sq.ft / acres → sq.m`).
-  2. **Stage-Gate Sanity Checks (`Sections 1–5`):** Contextualizes deterministic ratios against local IGR & RERA comps.
-  3. **Investment Committee Memo & Q&A (`generate_ic_memo` & `answer_deal_question`):** Synthesizes area, returns, sensitivity corners, and market benchmarks into an executive verdict and answers natural-language "what-if" questions.
+  2. **Mix & Pricing Rationale (`explain_optimizer_result`):** Interprets the 3 distinct elasticity-tested recommendations against IGR & RERA benchmarks.
+  3. **Sales Inflow Predictor (`predict_sales_cash_inflow`):** Analyzes IGR quarterly transaction trends, RERA absorption, CLP plans, and Greenfield/Brownfield cadence to forecast `Y0..YN` sales `%` splits with transparent rationale.
+  4. **Investment Committee Memo (`generate_ic_memo`):** Synthesizes area, full-building regulatory/parking envelope, returns, sensitivity corners, and market benchmarks into an executive verdict.
+  5. **Interactive What-If Analyst (`run_what_if_analyst`):** Translates natural-language "what-if" questions into structured JSON parameter overrides, invokes the Python engine (`evaluate_section6`) to compute exact Base vs. Modified deltas, and explains the impact.
 - **Strict Deterministic Guardrail:** LLMs **never** compute FSI, area reconciliation, transit rent, cash flows, IRR, NPV, or sensitivity numbers—they only interpret verified JSON outputs produced by the Python engine.

@@ -946,6 +946,108 @@ def main() -> None:
     igr_fields = list(transactions[0].keys())
     write_csv(DATA_DIR / "igr_transactions.csv", transactions, igr_fields)
 
+    # Write Market Demand Curves & Collection Templates (derived from synthetic IGR + RERA)
+    elasticity_map = {
+        "1BHK": -2.20,
+        "2BHK": -1.95,
+        "3BHK": -1.60,
+        "4BHK": -1.15,
+        "Retail": -1.50,
+    }
+    demand_curves: dict[str, Any] = {}
+    for loc_id, loc in LOCATIONS.items():
+        loc_projs = [p for p in projects if p["location_id"] == loc_id]
+        loc_txns = [
+            t for t in transactions if t["location_id"] == loc_id and t["transaction_type"] == "Primary Sale"
+        ]
+        mean_abs = statistics.mean(p["avg_quarterly_absorption_pct"] for p in loc_projs)
+        cfg_curves: dict[str, Any] = {}
+        for cfg in ("1BHK", "2BHK", "3BHK", "4BHK", "Retail"):
+            cfg_txns = [t for t in loc_txns if t["configuration"] == cfg]
+            cfg_units = [u for p in loc_projs for u in p["unit_mix"] if u["config"] == cfg]
+            if cfg_units:
+                tot_u = sum(u["units"] for u in cfg_units)
+                tot_b = sum(u["booked_units"] for u in cfg_units)
+                booked_ratio = (tot_b / tot_u) if tot_u > 0 else 0.7
+                avg_carpet = sum(u["units"] * u["avg_carpet_sqft"] for u in cfg_units) / max(tot_u, 1)
+            else:
+                booked_ratio = 0.65
+                avg_carpet = {"1BHK": 510.0, "2BHK": 760.0, "3BHK": 1120.0, "4BHK": 1720.0, "Retail": 460.0}[cfg]
+
+            if cfg_txns:
+                med_rate = statistics.median(t["rate_per_sqft_carpet"] for t in cfg_txns)
+            else:
+                res_rates = [t["rate_per_sqft_carpet"] for t in loc_txns if t["asset_class"] == "Residential"]
+                comm_rates = [t["rate_per_sqft_carpet"] for t in loc_txns if t["asset_class"] == "Commercial/Retail"]
+                base_r = statistics.median(comm_rates) if (cfg == "Retail" and comm_rates) else statistics.median(res_rates)
+                mult = {"1BHK": 0.96, "2BHK": 1.00, "3BHK": 1.03, "4BHK": 1.08, "Retail": 1.35}[cfg]
+                med_rate = base_r * mult
+
+            # Scale configuration absorption around RERA project mean using booked_ratio
+            rel_speed = min(1.30, max(0.75, 0.70 + 0.45 * booked_ratio))
+            cfg_qtr_abs = round(mean_abs * rel_speed, 2)
+            sweet_ticket_cr = round((avg_carpet * med_rate) / 10_000_000.0, 2)
+
+            cfg_curves[cfg] = {
+                "sweet_spot_carpet_sqft": round(avg_carpet, 0),
+                "igr_median_rate_sqft": round(med_rate, 0),
+                "sweet_spot_ticket_cr": sweet_ticket_cr,
+                "base_qtr_absorption_pct": cfg_qtr_abs,
+                "price_elasticity": elasticity_map[cfg],
+                "historical_booked_pct": round(booked_ratio * 100.0, 1),
+            }
+        demand_curves[loc_id] = {
+            "micro_market": loc["micro_market"],
+            "mean_project_qtr_absorption_pct": round(mean_abs, 2),
+            "configurations": cfg_curves,
+        }
+
+    collection_templates = [
+        {
+            "id": "rera_clp",
+            "label": "Standard RERA CLP",
+            "subtitle": "10% Booking · 85% Construction S-Curve · 5% OC",
+            "booking_pct": 0.10,
+            "construction_pct": 0.85,
+            "oc_pct": 0.05,
+        },
+        {
+            "id": "possession_20_80",
+            "label": "20:80 Possession-Linked",
+            "subtitle": "20% Booking · 0% Construction · 80% OC",
+            "booking_pct": 0.20,
+            "construction_pct": 0.00,
+            "oc_pct": 0.80,
+        },
+        {
+            "id": "front_loaded",
+            "label": "Fast-Track Front-Loaded",
+            "subtitle": "25% Booking · 70% Construction S-Curve · 5% OC",
+            "booking_pct": 0.25,
+            "construction_pct": 0.70,
+            "oc_pct": 0.05,
+        },
+        {
+            "id": "uniform",
+            "label": "Uniform on Booking",
+            "subtitle": "100% Collected in Booking Quarter",
+            "booking_pct": 1.00,
+            "construction_pct": 0.00,
+            "oc_pct": 0.00,
+        },
+    ]
+
+    (DATA_DIR / "market_demand_curves.json").write_text(
+        json.dumps(
+            {
+                "demand_curves": demand_curves,
+                "collection_templates": collection_templates,
+            },
+            indent=2,
+        ),
+        encoding="utf-8",
+    )
+
     print(f"\nFiles written to: {DATA_DIR}")
 
 

@@ -235,6 +235,7 @@ def evaluate_section4(payload: dict[str, Any]) -> dict[str, Any]:
         "total_const_cr": total_const_cr,
         "est_marketing_cr": est_marketing_cr,
         "est_marketing_pct": _pct(est_marketing_cr),
+        "marketing_pct": round(marketing_pct, 2),
         "total_unlevered_cost_cr": total_unlevered_cost_cr,
     }
 

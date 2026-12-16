@@ -1,0 +1,176 @@
+{
+  "demand_curves": {
+    "MUM_BANDRA_W": {
+      "micro_market": "Bandra West",
+      "mean_project_qtr_absorption_pct": 5.89,
+      "configurations": {
+        "1BHK": {
+          "sweet_spot_carpet_sqft": 510.0,
+          "igr_median_rate_sqft": 61563.0,
+          "sweet_spot_ticket_cr": 3.14,
+          "base_qtr_absorption_pct": 5.85,
+          "price_elasticity": -2.2,
+          "historical_booked_pct": 65.0
+        },
+        "2BHK": {
+          "sweet_spot_carpet_sqft": 809.0,
+          "igr_median_rate_sqft": 62193.0,
+          "sweet_spot_ticket_cr": 5.03,
+          "base_qtr_absorption_pct": 5.6,
+          "price_elasticity": -1.95,
+          "historical_booked_pct": 55.7
+        },
+        "3BHK": {
+          "sweet_spot_carpet_sqft": 1269.0,
+          "igr_median_rate_sqft": 64402.0,
+          "sweet_spot_ticket_cr": 8.17,
+          "base_qtr_absorption_pct": 5.6,
+          "price_elasticity": -1.6,
+          "historical_booked_pct": 55.6
+        },
+        "4BHK": {
+          "sweet_spot_carpet_sqft": 2004.0,
+          "igr_median_rate_sqft": 69256.0,
+          "sweet_spot_ticket_cr": 13.88,
+          "base_qtr_absorption_pct": 5.77,
+          "price_elasticity": -1.15,
+          "historical_booked_pct": 61.9
+        },
+        "Retail": {
+          "sweet_spot_carpet_sqft": 553.0,
+          "igr_median_rate_sqft": 86348.0,
+          "sweet_spot_ticket_cr": 4.78,
+          "base_qtr_absorption_pct": 5.39,
+          "price_elasticity": -1.5,
+          "historical_booked_pct": 47.7
+        }
+      }
+    },
+    "MMR_THANE_W": {
+      "micro_market": "Thane West (Pokhran Rd 2)",
+      "mean_project_qtr_absorption_pct": 9.78,
+      "configurations": {
+        "1BHK": {
+          "sweet_spot_carpet_sqft": 486.0,
+          "igr_median_rate_sqft": 21289.0,
+          "sweet_spot_ticket_cr": 1.03,
+          "base_qtr_absorption_pct": 10.94,
+          "price_elasticity": -2.2,
+          "historical_booked_pct": 92.9
+        },
+        "2BHK": {
+          "sweet_spot_carpet_sqft": 724.0,
+          "igr_median_rate_sqft": 20820.0,
+          "sweet_spot_ticket_cr": 1.51,
+          "base_qtr_absorption_pct": 10.82,
+          "price_elasticity": -1.95,
+          "historical_booked_pct": 90.2
+        },
+        "3BHK": {
+          "sweet_spot_carpet_sqft": 1031.0,
+          "igr_median_rate_sqft": 21426.0,
+          "sweet_spot_ticket_cr": 2.21,
+          "base_qtr_absorption_pct": 10.55,
+          "price_elasticity": -1.6,
+          "historical_booked_pct": 84.0
+        },
+        "4BHK": {
+          "sweet_spot_carpet_sqft": 1720.0,
+          "igr_median_rate_sqft": 22787.0,
+          "sweet_spot_ticket_cr": 3.92,
+          "base_qtr_absorption_pct": 9.71,
+          "price_elasticity": -1.15,
+          "historical_booked_pct": 65.0
+        },
+        "Retail": {
+          "sweet_spot_carpet_sqft": 402.0,
+          "igr_median_rate_sqft": 29600.0,
+          "sweet_spot_ticket_cr": 1.19,
+          "base_qtr_absorption_pct": 10.14,
+          "price_elasticity": -1.5,
+          "historical_booked_pct": 74.8
+        }
+      }
+    },
+    "PUN_KOTHRUD": {
+      "micro_market": "Kothrud",
+      "mean_project_qtr_absorption_pct": 8.67,
+      "configurations": {
+        "1BHK": {
+          "sweet_spot_carpet_sqft": 507.0,
+          "igr_median_rate_sqft": 18924.0,
+          "sweet_spot_ticket_cr": 0.96,
+          "base_qtr_absorption_pct": 9.77,
+          "price_elasticity": -2.2,
+          "historical_booked_pct": 94.8
+        },
+        "2BHK": {
+          "sweet_spot_carpet_sqft": 766.0,
+          "igr_median_rate_sqft": 17959.0,
+          "sweet_spot_ticket_cr": 1.38,
+          "base_qtr_absorption_pct": 9.31,
+          "price_elasticity": -1.95,
+          "historical_booked_pct": 83.0
+        },
+        "3BHK": {
+          "sweet_spot_carpet_sqft": 1090.0,
+          "igr_median_rate_sqft": 18235.0,
+          "sweet_spot_ticket_cr": 1.99,
+          "base_qtr_absorption_pct": 9.09,
+          "price_elasticity": -1.6,
+          "historical_booked_pct": 77.4
+        },
+        "4BHK": {
+          "sweet_spot_carpet_sqft": 1720.0,
+          "igr_median_rate_sqft": 19471.0,
+          "sweet_spot_ticket_cr": 3.35,
+          "base_qtr_absorption_pct": 8.6,
+          "price_elasticity": -1.15,
+          "historical_booked_pct": 65.0
+        },
+        "Retail": {
+          "sweet_spot_carpet_sqft": 447.0,
+          "igr_median_rate_sqft": 24835.0,
+          "sweet_spot_ticket_cr": 1.11,
+          "base_qtr_absorption_pct": 8.21,
+          "price_elasticity": -1.5,
+          "historical_booked_pct": 54.8
+        }
+      }
+    }
+  },
+  "collection_templates": [
+    {
+      "id": "rera_clp",
+      "label": "Standard RERA CLP",
+      "subtitle": "10% Booking \u00b7 85% Construction S-Curve \u00b7 5% OC",
+      "booking_pct": 0.1,
+      "construction_pct": 0.85,
+      "oc_pct": 0.05
+    },
+    {
+      "id": "possession_20_80",
+      "label": "20:80 Possession-Linked",
+      "subtitle": "20% Booking \u00b7 0% Construction \u00b7 80% OC",
+      "booking_pct": 0.2,
+      "construction_pct": 0.0,
+      "oc_pct": 0.8
+    },
+    {
+      "id": "front_loaded",
+      "label": "Fast-Track Front-Loaded",
+      "subtitle": "25% Booking \u00b7 70% Construction S-Curve \u00b7 5% OC",
+      "booking_pct": 0.25,
+      "construction_pct": 0.7,
+      "oc_pct": 0.05
+    },
+    {
+      "id": "uniform",
+      "label": "Uniform on Booking",
+      "subtitle": "100% Collected in Booking Quarter",
+      "booking_pct": 1.0,
+      "construction_pct": 0.0,
+      "oc_pct": 0.0
+    }
+  ]
+}

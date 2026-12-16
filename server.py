@@ -19,6 +19,7 @@ from urllib.parse import parse_qs, urlparse
 from engine.ai_copilot import (
     GROQ_API_KEY,
     answer_deal_question,
+    explain_optimizer_result,
     generate_ic_memo,
     generate_section2_analysis,
     generate_section3_analysis,
@@ -26,12 +27,14 @@ from engine.ai_copilot import (
     generate_section5_analysis,
     generate_site_precheck,
     parse_site_brief,
+    predict_sales_cash_inflow,
+    run_what_if_analyst,
 )
-from engine.cashflow_engine import evaluate_section5, get_section5_defaults
+from engine.cashflow_engine import evaluate_section5, get_section5_defaults, predict_cost_cash_outflow
 from engine.cost_engine import evaluate_section4, get_section4_defaults
 from engine.fsi_engine import evaluate_section2, get_section2_defaults
 from engine.product_mix_engine import evaluate_section3, get_section3_defaults
-from engine.sensitivity_engine import evaluate_section6, run_quick_analysis
+from engine.sensitivity_engine import evaluate_section6, optimize_mix_and_pricing, run_quick_analysis
 from engine.market_data import (
     evaluate_section1,
     filter_igr_transactions,
@@ -162,6 +165,21 @@ class FeasibilityHandler(BaseHTTPRequestHandler):
             elif path == "/api/section6/evaluate":
                 result = evaluate_section6(body)
                 self._send_json(HTTPStatus.OK, result)
+            elif path == "/api/optimize-mix":
+                result = optimize_mix_and_pricing(body)
+                self._send_json(HTTPStatus.OK, result)
+            elif path == "/api/ai/optimize-rationale":
+                opt_res = optimize_mix_and_pricing(body)
+                rationale = explain_optimizer_result(opt_res)
+                self._send_json(HTTPStatus.OK, {"optimization": opt_res, "rationale": rationale})
+            elif path == "/api/ai/predict-inflow":
+                model_in = body.get("model") if isinstance(body.get("model"), dict) else body
+                result = predict_sales_cash_inflow(model_in, horizon_years=body.get("horizon_years"))
+                self._send_json(HTTPStatus.OK, result)
+            elif path == "/api/predict-outflow":
+                model_in = body.get("model") if isinstance(body.get("model"), dict) else body
+                result = predict_cost_cash_outflow(model_in, horizon_years=body.get("horizon_years"))
+                self._send_json(HTTPStatus.OK, result)
             elif path == "/api/quick-analyze":
                 brief = str(body.get("brief", ""))
                 result = run_quick_analysis(brief)
@@ -196,8 +214,7 @@ class FeasibilityHandler(BaseHTTPRequestHandler):
                 self._send_json(HTTPStatus.OK, {"evaluation": eval_res, "memo": memo})
             elif path == "/api/ai/deal-qa":
                 question = str(body.get("question", ""))
-                eval_res = evaluate_section6(body.get("model") or {})
-                ans = answer_deal_question(eval_res, question)
+                ans = run_what_if_analyst(body.get("model") or {}, question)
                 self._send_json(HTTPStatus.OK, ans)
             else:
                 self._send_json(HTTPStatus.NOT_FOUND, {"error": f"Unknown API endpoint: {path}"})

@@ -1,30 +1,35 @@
 """
-Automated Live Browser UI Walkthrough & Visual QA using Chrome + Selenium.
+Automated Live Browser UI Walkthrough & Visual QA using Chrome + Selenium (4-Step Flow).
 
-Tests https://feasibility-assignment.onrender.com/ (or TARGET_URL env var):
-  - Cold-start load & Groq status check
-  - IGR & RERA Data modal & Architecture & Logic modal
-  - Full 6-step Guided Flow (Bandra Redevelopment)
-  - Section 6 KPIs, SVG Cash-Flow Chart, Q0-QN Schedule, 5x5 Sensitivity Switcher, IC Memo
-  - Instant Quick-Analysis Mode (Thane JV Greenfield)
-  - Desktop (1440x900) & Mobile (390x844) horizontal overflow & visual screenshot capture
-  - Browser console error inspection
+Tests:
+  - Step 1: Site & Deal Setup (FSI stack, Member Outflows, Full-Bldg 85 bays, Data & Architecture modals)
+  - Step 2: Mix, Pricing & Costs (Mix Optimizer 3 distinct picks, CLP 20:80 switch, Costing Split + [i] formula drawers)
+  - Step 3: Cashflow Y0..YN (Predict Sales Cash Inflow AI+IGR, Predict Cost Outflows Smart Logic, hover [i] logic tip,
+            manual Y1 override -> live IRR shift, Net Cashflow summary ledger)
+  - Step 4: Feasibility & AI Analyst (KPI parity with Step 3, SVG Cashflow Chart, Y0-YN Schedule, 5x5 Sensitivity,
+            IC Memo, What-If sample prompt, 1-Click Quick Analysis -> Thane JV full sync)
+  - Desktop (1440x900) & Mobile (390x844) horizontal overflow + Console error audit
 """
 
 from __future__ import annotations
 
+import http.client
 import os
+import socket
+import subprocess
 import sys
 import time
 from pathlib import Path
 
 from selenium import webdriver
 from selenium.webdriver.chrome.options import Options
+from selenium.webdriver.chrome.service import Service
 from selenium.webdriver.common.by import By
 from selenium.webdriver.support import expected_conditions as EC
 from selenium.webdriver.support.ui import WebDriverWait
 
-TARGET_URL = os.getenv("TARGET_URL", "https://feasibility-assignment.onrender.com/").strip()
+ROOT_DIR = Path(__file__).resolve().parent.parent
+TARGET_URL = os.getenv("TARGET_URL", "local").strip()
 SCREENSHOT_DIR = Path(
     os.getenv(
         "SCREENSHOT_DIR",
@@ -39,7 +44,15 @@ def make_driver() -> webdriver.Chrome:
     opts.add_argument("--window-size=1440,900")
     opts.add_argument("--disable-gpu")
     opts.add_argument("--no-sandbox")
+    opts.add_argument("--proxy-bypass-list=*")
     opts.set_capability("goog:loggingPrefs", {"browser": "ALL"})
+    chrome_exe = Path(r"C:\Program Files\Google\Chrome\Application\chrome.exe")
+    if chrome_exe.is_file():
+        opts.binary_location = str(chrome_exe)
+    cache_dir = Path.home() / ".cache" / "selenium" / "chromedriver"
+    cached_drivers = sorted(cache_dir.rglob("chromedriver.exe")) if cache_dir.exists() else []
+    if cached_drivers:
+        return webdriver.Chrome(service=Service(executable_path=str(cached_drivers[-1])), options=opts)
     return webdriver.Chrome(options=opts)
 
 
@@ -51,208 +64,191 @@ def wait_click(driver: webdriver.Chrome, by: By, sel: str, timeout: int = 20) ->
 
 
 def check_no_overflow(driver: webdriver.Chrome, label: str) -> None:
-    overflow = driver.execute_script(
-        "return document.documentElement.scrollWidth - window.innerWidth;"
-    )
+    overflow = driver.execute_script("return document.documentElement.scrollWidth - window.innerWidth;")
     print(f"[LAYOUT] {label}: horizontal overflow = {overflow}px")
     assert overflow <= 2, f"Horizontal overflow detected on {label}: {overflow}px"
 
 
-def main() -> int:
+def run_qa(target_url: str) -> None:
     SCREENSHOT_DIR.mkdir(parents=True, exist_ok=True)
     driver = make_driver()
-    wait = WebDriverWait(driver, 75)  # allow Render free-tier cold start
+    wait = WebDriverWait(driver, 45)
 
     try:
-        print(f"Opening {TARGET_URL} ...")
+        print(f"Opening {target_url} ...")
         t0 = time.time()
-        driver.get(TARGET_URL)
+        driver.get(target_url)
 
-        # Wait for initial market context & Section 1 evaluation to populate
         wait.until(
             lambda d: d.find_element(By.ID, "igrPrimaryMed").text.strip() not in ("", "—")
             and d.find_element(By.ID, "cpMaxFsi").text.strip() not in ("", "—")
+            and (d.find_element(By.ID, "liveBarEqIrr").get_attribute("textContent") or "").strip() not in ("", "—")
         )
-        load_sec = time.time() - t0
-        groq_status = driver.find_element(By.ID, "groqStatusText").text.strip()
-        igr_med = driver.find_element(By.ID, "igrPrimaryMed").text.strip()
-        max_fsi = driver.find_element(By.ID, "cpMaxFsi").text.strip()
-        print(f"[LOAD] Loaded in {load_sec:.1f}s | Groq Pill: '{groq_status}' | Bandra Primary Med: {igr_med} | Max FSI: {max_fsi}")
-
+        print(
+            f"[LOAD] {time.time() - t0:.1f}s | FSI: {driver.find_element(By.ID, 'cpMaxFsi').text.strip()} "
+            f"| Parking: {driver.find_element(By.ID, 'cpParking').text.strip()} "
+            f"| Mem Y0: {driver.find_element(By.ID, 'cpMemQ0').text.strip()}"
+        )
+        assert "85 bays" in driver.find_element(By.ID, "cpParking").text
         check_no_overflow(driver, "Step 1 Desktop")
-        driver.save_screenshot(str(SCREENSHOT_DIR / "qa_step1_desktop.png"))
 
-        # 1. Inspect Data Explorer Modal
+        # 1. Modals
         wait_click(driver, By.ID, "btnOpenExplorer")
-        wait.until(
-            lambda d: len(d.find_elements(By.CSS_SELECTOR, "#explorerTbody tr")) > 0
-        )
-        igr_count = driver.find_element(By.ID, "explorerCountBadge").text.strip()
-        wait_click(driver, By.ID, "tabReraData")
-        wait.until(
-            lambda d: "projects" in d.find_element(By.ID, "explorerCountBadge").text
-        )
-        rera_count = driver.find_element(By.ID, "explorerCountBadge").text.strip()
-        print(f"[MODAL] Data Explorer OK -> IGR: '{igr_count}' | RERA: '{rera_count}'")
+        wait.until(lambda d: len(d.find_elements(By.CSS_SELECTOR, "#explorerTbody tr")) > 0)
+        driver.execute_script("arguments[0].click();", driver.find_element(By.ID, "tabReraData"))
+        wait.until(lambda d: "projects" in d.find_element(By.ID, "explorerCountBadge").text)
         wait_click(driver, By.ID, "btnCloseExplorer")
 
-        # 2. Inspect Architecture & Logic Modal
         wait_click(driver, By.ID, "btnOpenMethodology")
-        wait.until(
-            lambda d: "hidden" not in d.find_element(By.ID, "methodologyModal").get_attribute("class")
-        )
-        print("[MODAL] Architecture & Logic modal opened cleanly.")
+        wait.until(lambda d: "hidden" not in d.find_element(By.ID, "methodologyModal").get_attribute("class"))
+        assert "3. Cashflow (Y0–YN)" in driver.find_element(By.ID, "methodologyModal").text
         wait_click(driver, By.ID, "btnCloseMethodology")
+        print("[MODALS] Data Explorer & 4-Step Architecture Modal OK")
 
-        # 3. Walk Steps 1 -> 2 -> 3 -> 4 -> 5 -> 6 (Default Bandra Redevelopment)
-        wait_click(driver, By.ID, "btnLockSection1")
+        # 2. Step 2: Mix, Pricing, Optimizer, CLP & Costing Split [i]
+        wait_click(driver, By.ID, "btnToStep2")
         wait.until(
-            lambda d: "hidden" not in d.find_element(By.ID, "section2View").get_attribute("class")
-            and d.find_element(By.ID, "wfNetSaleBua").text.strip() not in ("", "—")
+            lambda d: "hidden" not in d.find_element(By.ID, "stepView2").get_attribute("class")
+            and len(d.find_elements(By.CSS_SELECTOR, "#s3UnitMixTbody tr")) > 0
         )
-        print("[STEP 2] Net Sale BUA:", driver.find_element(By.ID, "wfNetSaleBua").text.strip())
+        wait_click(driver, By.ID, "btnRunOptimizer")
+        wait.until(lambda d: len(d.find_elements(By.CSS_SELECTOR, "#optCardsGrid > div")) == 3)
+        wait_click(driver, By.CSS_SELECTOR, '.apply-opt-btn[data-idx="0"]')
+        time.sleep(0.35)
+
+        info_btns = driver.find_elements(By.CSS_SELECTOR, "#s2CostSplitBody .cost-info-btn")
+        assert len(info_btns) >= 6
+        driver.execute_script("arguments[0].click();", info_btns[0])
+        assert "Formula:" in driver.find_element(By.ID, "s2CostSplitBody").text
+        print(f"[STEP 2] Optimizer OK | Cost Split items: {len(info_btns)} | Eq IRR: {driver.find_element(By.ID, 's2PreviewEqIrr').text.strip()}")
         check_no_overflow(driver, "Step 2 Desktop")
 
-        wait_click(driver, By.ID, "btnLockSection2")
+        # 3. Step 3: Year-on-Year Cashflow (Inflow AI+IGR, Smart Outflow, Manual Edit)
+        wait_click(driver, By.ID, "btnToStep3")
         wait.until(
-            lambda d: "hidden" not in d.find_element(By.ID, "section3View").get_attribute("class")
-            and d.find_element(By.ID, "msTotalUnits").text.strip() not in ("", "—")
+            lambda d: "hidden" not in d.find_element(By.ID, "stepView3").get_attribute("class")
+            and len(d.find_elements(By.CSS_SELECTOR, "#cfOutflowTbody tr")) >= 6
         )
-        print(
-            "[STEP 3] Total Units:",
-            driver.find_element(By.ID, "msTotalUnits").text.strip(),
-            "| Dev Carpet:",
-            driver.find_element(By.ID, "asNetDevCarpet").text.strip(),
-        )
-        check_no_overflow(driver, "Step 3 Desktop")
+        irr_before_ai = driver.find_element(By.ID, "cfKpiEqIrr").text.strip()
 
-        wait_click(driver, By.ID, "btnLockSection3")
+        # Predict Sales Cash Inflow (AI + IGR)
+        wait_click(driver, By.ID, "btnPredictInflow")
         wait.until(
-            lambda d: "hidden" not in d.find_element(By.ID, "section4View").get_attribute("class")
-            and d.find_element(By.ID, "cbTotalCost").text.strip() not in ("", "—")
+            lambda d: "hidden" not in d.find_element(By.ID, "cfInflowAiNote").get_attribute("class")
+            and d.find_element(By.ID, "btnPredictInflow").is_enabled()
         )
-        print(
-            "[STEP 4] Total Pre-Finance Cost:",
-            driver.find_element(By.ID, "cbTotalCost").text.strip(),
-            "| Q0 Cash:",
-            driver.find_element(By.ID, "q0TotalCash").text.strip(),
+        print("[STEP 3 AI INFLOW]", driver.find_element(By.ID, "cfInflowAiNote").text.splitlines()[0])
+
+        # Predict Cost Outflows (Smart Logic) & verify row [i] tip click
+        wait_click(driver, By.ID, "btnPredictOutflow")
+        wait.until(lambda d: d.find_element(By.ID, "btnPredictOutflow").is_enabled())
+        driver.execute_script("arguments[0].click();", driver.find_element(By.CSS_SELECTOR, ".cf-row-tip-btn"))
+        assert "S/Bell curve" in driver.find_element(By.ID, "cfRowHoverBanner").text or "Upfront" in driver.find_element(By.ID, "cfRowHoverBanner").text
+
+        # Test manual user % edit on Year 1 revenue & normalize
+        y1_inp = driver.find_element(By.CSS_SELECTOR, '.cf-inflow-input[data-y="1"]')
+        y1_inp.clear()
+        y1_inp.send_keys("35")
+        wait_click(driver, By.ID, "btnCfNormalizeAll")
+        time.sleep(0.35)
+        irr_after_edit = driver.find_element(By.ID, "cfKpiEqIrr").text.strip()
+        assert irr_after_edit != irr_before_ai, f"Expected IRR to update after Step 3 edit ({irr_before_ai} vs {irr_after_edit})"
+        assert len(driver.find_elements(By.CSS_SELECTOR, "#cfSummaryTbody tr")) >= 4
+        print(f"[STEP 3 CASHFLOW] Eq IRR shifted {irr_before_ai} -> {irr_after_edit} | Ledger rows: {len(driver.find_elements(By.CSS_SELECTOR, '#cfSummaryTbody tr'))}")
+        check_no_overflow(driver, "Step 3 Cashflow Desktop")
+        driver.save_screenshot(str(SCREENSHOT_DIR / "qa4_step3_cashflow.png"))
+
+        # 4. Step 4: Executive Dashboard & Parity Check with Step 3
+        wait_click(driver, By.ID, "btnToStep4")
+        wait.until(
+            lambda d: "hidden" not in d.find_element(By.ID, "stepView4").get_attribute("class")
+            and d.find_element(By.ID, "kpiEqIrr").text.strip() not in ("", "—")
         )
+        s4_irr = driver.find_element(By.ID, "kpiEqIrr").text.strip()
+        assert s4_irr == irr_after_edit, f"Step 4 Eq IRR ({s4_irr}) must match Step 3 ({irr_after_edit})!"
+        assert len(driver.find_elements(By.CSS_SELECTOR, "#s6CashFlowChart svg rect")) >= 4
+
+        wait_click(driver, By.ID, "btnToggleScheduleTable")
+        assert len(driver.find_elements(By.CSS_SELECTOR, "#s6ScheduleTbody tr")) >= 4
+
+        wait_click(driver, By.ID, "btnGenIcMemo")
+        wait.until(lambda d: "hidden" not in d.find_element(By.ID, "s6IcVerdict").get_attribute("class"))
+
+        wait_click(driver, By.CSS_SELECTOR, '.qa-sample-btn[data-q*="selling price drops 5%"]')
+        wait.until(lambda d: "hidden" not in d.find_element(By.ID, "s6QaAnswer").get_attribute("class"))
+        assert len(driver.find_elements(By.ID, "btnApplyWhatIf")) == 1
+        print(f"[STEP 4] Eq IRR Match: {s4_irr} | IC Verdict: {driver.find_element(By.ID, 's6IcVerdict').text.strip()}")
         check_no_overflow(driver, "Step 4 Desktop")
+        driver.save_screenshot(str(SCREENSHOT_DIR / "qa4_step4_dashboard.png"))
 
-        wait_click(driver, By.ID, "btnLockSection4")
-        wait.until(
-            lambda d: "hidden" not in d.find_element(By.ID, "section5View").get_attribute("class")
-            and d.find_element(By.ID, "s5ProjIrr").text.strip() not in ("", "—")
-        )
-        print(
-            "[STEP 5] Project IRR:",
-            driver.find_element(By.ID, "s5ProjIrr").text.strip(),
-            "| Equity IRR:",
-            driver.find_element(By.ID, "s5EqIrr").text.strip(),
-            "| NPV:",
-            driver.find_element(By.ID, "s5Npv").text.strip(),
-        )
-        check_no_overflow(driver, "Step 5 Desktop")
-
-        wait_click(driver, By.ID, "btnLockSection5")
-        wait.until(
-            lambda d: "hidden" not in d.find_element(By.ID, "section6View").get_attribute("class")
-            and d.find_element(By.ID, "kpiNetMargin").text.strip() not in ("", "—")
-        )
-        print(
-            "[STEP 6 - Bandra Redev] Net Margin:",
-            driver.find_element(By.ID, "kpiNetMargin").text.strip(),
-            "| Proj IRR:",
-            driver.find_element(By.ID, "kpiProjIrr").text.strip(),
-            "| Eq IRR:",
-            driver.find_element(By.ID, "kpiEqIrr").text.strip(),
-            "| NPV:",
-            driver.find_element(By.ID, "kpiNpv").text.strip(),
-            "| Peak Eq:",
-            driver.find_element(By.ID, "kpiPeakEq").text.strip(),
-        )
-
-        # Verify SVG cash-flow chart rendered
-        svg_rects = len(driver.find_elements(By.CSS_SELECTOR, "#s6CashFlowChart svg rect"))
-        assert svg_rects >= 10, f"Expected >=10 cash flow bars in SVG chart, got {svg_rects}"
-
-        # Toggle Q0-QN Schedule
-        wait_click(driver, By.ID, "btnToggleSchedule")
-        sched_rows = len(driver.find_elements(By.CSS_SELECTOR, "#s6ScheduleTbody tr"))
-        assert sched_rows >= 10, f"Expected >=10 schedule rows, got {sched_rows}"
-        print(f"[STEP 6] SVG Bars: {svg_rects} | Schedule Rows: {sched_rows}")
-
-        # Test Sensitivity Metric Switcher
-        wait_click(driver, By.CSS_SELECTOR, '[data-metric="net_margin_pct"]')
-        time.sleep(0.15)
-        wait_click(driver, By.CSS_SELECTOR, '[data-metric="project_npv_cr"]')
-        time.sleep(0.15)
-        wait_click(driver, By.CSS_SELECTOR, '[data-metric="equity_irr_pct"]')
-
-        # Verify Redevelopment stress tables
-        stress_text = driver.find_element(By.ID, "s6StressBody").text
-        assert "Extra Free Area % Stress" in stress_text and "Transit-Rent Delay Stress" in stress_text
-
-        # Generate IC Memo via Groq
-        wait_click(driver, By.ID, "btnRunIcMemo")
-        wait.until(
-            lambda d: "hidden" not in d.find_element(By.ID, "s6IcVerdict").get_attribute("class")
-        )
-        verdict = driver.find_element(By.ID, "s6IcVerdict").text.strip()
-        memo_text = driver.find_element(By.ID, "s6IcMemoBody").text.strip().splitlines()[-1]
-        print(f"[STEP 6 IC MEMO] Verdict: {verdict} | {memo_text}")
-
-        check_no_overflow(driver, "Step 6 Desktop")
-        driver.save_screenshot(str(SCREENSHOT_DIR / "qa_step6_redev_top.png"))
-        driver.execute_script("window.scrollTo(0, 750);")
-        time.sleep(0.2)
-        driver.save_screenshot(str(SCREENSHOT_DIR / "qa_step6_redev_mid.png"))
-
-        # 4. Test Instant Quick-Analysis Mode (Thane 6,500 sqm JV)
+        # 5. Quick Analysis Sync (Greenfield Thane JV -> Step 4)
         driver.execute_script("window.scrollTo(0, 0);")
-        wait_click(driver, By.ID, "stepBtn1")
-        wait.until(
-            lambda d: "hidden" not in d.find_element(By.ID, "section1View").get_attribute("class")
-        )
-        wait_click(
-            driver,
-            By.CSS_SELECTOR,
-            '[data-prompt*="Pokhran Road Thane West"]',
-        )
+        brief_input = driver.find_element(By.ID, "aiBriefInput")
+        brief_input.clear()
+        brief_input.send_keys("6,500 sqm mixed-use JV project on 24m Pokhran Road Thane West with 28% revenue share")
         wait_click(driver, By.ID, "btnQuickAnalyze")
-        wait.until(
-            lambda d: "hidden" not in d.find_element(By.ID, "section6View").get_attribute("class")
-            and "Thane" in d.find_element(By.ID, "s6SubLine").text
-        )
-        print(
-            "[QUICK-ANALYZE - Thane JV]",
-            driver.find_element(By.ID, "s6SubLine").text.strip(),
-            "| Eq IRR:",
-            driver.find_element(By.ID, "kpiEqIrr").text.strip(),
-        )
-        gf_stress = driver.find_element(By.ID, "s6StressBody").text
-        assert "Outright Purchase" in gf_stress and "JV Revenue Share" in gf_stress
-        driver.save_screenshot(str(SCREENSHOT_DIR / "qa_step6_quick_thane.png"))
+        wait.until(lambda d: "Thane" in d.find_element(By.ID, "s6SubLine").text)
+        live_npv = (driver.find_element(By.ID, "liveBarNpv").get_attribute("textContent") or "").strip()
+        assert live_npv == driver.find_element(By.ID, "kpiNpv").text.strip()
+        print(f"[QUICK-ANALYZE] Synced cleanly -> Thane NPV: {live_npv}")
 
-        # 5. Mobile Responsive Viewport Check (390x844)
+        # 6. Mobile Responsive Check
         driver.set_window_size(390, 844)
-        time.sleep(0.4)
-        check_no_overflow(driver, "Step 6 Mobile 390px")
-        driver.save_screenshot(str(SCREENSHOT_DIR / "qa_step6_mobile.png"))
+        time.sleep(0.3)
+        check_no_overflow(driver, "Step 4 Mobile 390px")
 
-        # 6. Browser Console Error Audit
+        # 7. Console Error Audit
         logs = driver.get_log("browser")
-        severe = [l for l in logs if l.get("level") == "SEVERE"]
-        print(f"[CONSOLE] Total logs: {len(logs)} | SEVERE errors: {len(severe)}")
-        for l in severe:
-            print("  SEVERE:", l.get("message"))
-        assert len(severe) == 0, f"Found {len(severe)} SEVERE browser console errors!"
-
-        print("\nALL LIVE BROWSER UI & VISUAL QA CHECKS PASSED!")
-        return 0
+        ignore_offline_cdn = ("127.0.0.1" in target_url or "localhost" in target_url)
+        severe = [
+            l for l in logs
+            if l.get("level") == "SEVERE"
+            and not (ignore_offline_cdn and ("cdn.tailwindcss.com" in l.get("message", "") or "fonts.googleapis.com" in l.get("message", "")))
+        ]
+        print(f"[CONSOLE] Total logs: {len(logs)} | App SEVERE errors: {len(severe)}")
+        assert len(severe) == 0, f"SEVERE errors: {severe}"
+        print("ALL 4-STEP E2E BROWSER QA CHECKS PASSED!")
     finally:
         driver.quit()
 
 
+def main() -> int:
+    proc = None
+    url = TARGET_URL
+    if TARGET_URL == "local":
+        port = 8030
+        for candidate in range(8030, 8050):
+            with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
+                if s.connect_ex(("127.0.0.1", candidate)) != 0:
+                    port = candidate
+                    break
+        env = {**os.environ, "PORT": str(port), "HOST": "127.0.0.1"}
+        proc = subprocess.Popen(
+            [sys.executable, str(ROOT_DIR / "server.py")],
+            cwd=str(ROOT_DIR),
+            env=env,
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.STDOUT,
+        )
+        for _ in range(30):
+            try:
+                c = http.client.HTTPConnection("127.0.0.1", port, timeout=1)
+                c.request("GET", "/api/health")
+                if c.getresponse().status == 200:
+                    c.close()
+                    break
+            except Exception:
+                time.sleep(0.2)
+        url = f"http://127.0.0.1:{port}/"
+        print(f"[SERVER] Started ephemeral server on {url}")
+    try:
+        run_qa(url)
+        return 0
+    finally:
+        if proc is not None:
+            proc.terminate()
+            proc.wait(timeout=5)
+
+
 if __name__ == "__main__":
-    sys.exit(main())
+    raise SystemExit(main())

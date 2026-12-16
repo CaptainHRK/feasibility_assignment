@@ -278,15 +278,10 @@ def evaluate_section3(payload: dict[str, Any]) -> dict[str, Any]:
         )
 
     reconciled_mix: list[dict[str, Any]] = []
-    total_units = 0
-    total_res_units = 0
-    total_comm_units = 0
-    reconciled_res_carpet = 0.0
-    reconciled_comm_carpet = 0.0
-    res_gdv_inr = 0.0
-    comm_gdv_inr = 0.0
-
-    for row in raw_mix:
+    # Pre-allocate integer units per asset class using floor + largest-remainder within pool_carpet
+    # so reconciled integer units never exceed sanctioned FSI saleable carpet.
+    parsed_rows: list[dict[str, Any]] = []
+    for idx, row in enumerate(raw_mix):
         cfg = str(row.get("config"))
         ac = str(row.get("asset_class"))
         is_res = ac == "Residential"
@@ -295,22 +290,59 @@ def evaluate_section3(payload: dict[str, Any]) -> dict[str, Any]:
         avg_carpet = max(100.0, _to_float(row.get("avg_carpet_sqft"), 750.0))
         rate_info = igr_prices.get(cfg, {"rate_sqft": 20000.0, "source": "igr_location_fallback"})
         igr_rate = float(rate_info["rate_sqft"])
+        parsed_rows.append(
+            {
+                "idx": idx,
+                "cfg": cfg,
+                "ac": ac,
+                "is_res": is_res,
+                "active": active,
+                "share_pct": share_pct,
+                "avg_carpet": avg_carpet,
+                "rate_info": rate_info,
+                "igr_rate": igr_rate,
+                "units": 0,
+            }
+        )
 
-        if active and share_pct > 0:
-            pool_carpet = dev_res_carpet_sqft if is_res else dev_comm_carpet_sqft
-            target_carpet = pool_carpet * (share_pct / 100.0)
-            units = max(1, int(round(target_carpet / avg_carpet))) if target_carpet >= avg_carpet * 0.4 else 0
-            rec_carpet = round(units * avg_carpet, 1)
-            ticket_cr = round((avg_carpet * igr_rate) / CRORE, 2)
-            gdv_inr = rec_carpet * igr_rate
-        else:
-            units = 0
-            rec_carpet = 0.0
-            ticket_cr = round((avg_carpet * igr_rate) / CRORE, 2)
-            gdv_inr = 0.0
+    for ac_flag, pool_carpet in ((True, dev_res_carpet_sqft), (False, dev_comm_carpet_sqft)):
+        elig = [r for r in parsed_rows if r["is_res"] == ac_flag and r["active"] and r["share_pct"] > 0]
+        if not elig or pool_carpet <= 0:
+            continue
+        remainders: list[tuple[float, float, dict[str, Any]]] = []
+        used = 0.0
+        for r in elig:
+            target = pool_carpet * (r["share_pct"] / 100.0)
+            exact = target / r["avg_carpet"]
+            floored = int(exact // 1)
+            r["units"] = floored
+            used += floored * r["avg_carpet"]
+            remainders.append((exact - floored, r["share_pct"], r))
+        rem_carpet = max(0.0, pool_carpet - used)
+        remainders.sort(key=lambda t: (t[0], t[1]), reverse=True)
+        for _, _, r in remainders:
+            if r["avg_carpet"] <= rem_carpet + 1e-6:
+                r["units"] += 1
+                rem_carpet -= r["avg_carpet"]
+
+    total_units = 0
+    total_res_units = 0
+    total_comm_units = 0
+    reconciled_res_carpet = 0.0
+    reconciled_comm_carpet = 0.0
+    res_gdv_inr = 0.0
+    comm_gdv_inr = 0.0
+
+    for pr in parsed_rows:
+        units = pr["units"]
+        avg_carpet = pr["avg_carpet"]
+        igr_rate = pr["igr_rate"]
+        rec_carpet = round(units * avg_carpet, 1)
+        ticket_cr = round((avg_carpet * igr_rate) / CRORE, 2)
+        gdv_inr = rec_carpet * igr_rate if (pr["active"] and pr["share_pct"] > 0) else 0.0
 
         total_units += units
-        if is_res:
+        if pr["is_res"]:
             total_res_units += units
             reconciled_res_carpet += rec_carpet
             res_gdv_inr += gdv_inr
@@ -321,21 +353,22 @@ def evaluate_section3(payload: dict[str, Any]) -> dict[str, Any]:
 
         reconciled_mix.append(
             {
-                "config": cfg,
-                "asset_class": ac,
-                "active": active,
-                "share_pct": share_pct,
+                "config": pr["cfg"],
+                "asset_class": pr["ac"],
+                "active": pr["active"],
+                "share_pct": pr["share_pct"],
                 "avg_carpet_sqft": round(avg_carpet, 1),
                 "units": units,
                 "reconciled_carpet_sqft": rec_carpet,
                 "igr_rate_sqft": igr_rate,
-                "igr_rate_source": rate_info["source"],
+                "igr_rate_source": pr["rate_info"]["source"],
                 "avg_ticket_cr": ticket_cr,
                 "indicative_gdv_cr": round(gdv_inr / CRORE, 2),
             }
         )
 
     total_reconciled_carpet = round(reconciled_res_carpet + reconciled_comm_carpet, 1)
+    unallocated_residual = round(max(0.0, net_dev_saleable_carpet_sqft - total_reconciled_carpet), 1)
     tot_gdv_cr = round((res_gdv_inr + comm_gdv_inr) / CRORE, 2)
     weighted_res_price = round(res_gdv_inr / reconciled_res_carpet, 0) if reconciled_res_carpet > 0 else 0.0
     weighted_comm_price = round(comm_gdv_inr / reconciled_comm_carpet, 0) if reconciled_comm_carpet > 0 else 0.0
@@ -381,6 +414,7 @@ def evaluate_section3(payload: dict[str, Any]) -> dict[str, Any]:
                 "reconciled_dev_carpet_sqft": total_reconciled_carpet,
                 "reconciled_res_carpet_sqft": round(reconciled_res_carpet, 1),
                 "reconciled_comm_carpet_sqft": round(reconciled_comm_carpet, 1),
+                "unallocated_residual_carpet_sqft": unallocated_residual,
             },
             "unit_mix": reconciled_mix,
             "mix_summary": {
@@ -394,6 +428,7 @@ def evaluate_section3(payload: dict[str, Any]) -> dict[str, Any]:
                 "blended_price_sqft": blended_price,
                 "avg_ticket_cr": avg_ticket_all_cr,
                 "indicative_gdv_cr": tot_gdv_cr,
+                "unallocated_residual_carpet_sqft": unallocated_residual,
             },
         },
     }

@@ -96,6 +96,17 @@
       "debt_to_cost_ratio": 0.45,
       "interest_rate_pa": 0.125,
       "discount_rate_wacc_pa": 0.15
+    },
+    "envelope_and_parking": {
+      "front_setback_m": 4.5,
+      "side_rear_setback_m": 3.0,
+      "rg_open_space_min_sqm_threshold": 1000.0,
+      "rg_open_space_pct": 10.0,
+      "parking_bays_per_1000sqft_res": 1.35,
+      "parking_bays_per_1000sqft_comm": 2.0,
+      "aviation_noc_height_m": 45.0,
+      "est_floor_height_m": 3.15,
+      "ground_coverage_pct": 0.42
     }
   },
   "MMR_THANE_W": {
@@ -195,6 +206,17 @@
       "debt_to_cost_ratio": 0.45,
       "interest_rate_pa": 0.12,
       "discount_rate_wacc_pa": 0.145
+    },
+    "envelope_and_parking": {
+      "front_setback_m": 4.5,
+      "side_rear_setback_m": 3.0,
+      "rg_open_space_min_sqm_threshold": 2000.0,
+      "rg_open_space_pct": 10.0,
+      "parking_bays_per_1000sqft_res": 1.15,
+      "parking_bays_per_1000sqft_comm": 1.75,
+      "aviation_noc_height_m": 60.0,
+      "est_floor_height_m": 3.05,
+      "ground_coverage_pct": 0.40
     }
   },
   "PUN_KOTHRUD": {
@@ -294,6 +316,17 @@
       "debt_to_cost_ratio": 0.45,
       "interest_rate_pa": 0.12,
       "discount_rate_wacc_pa": 0.145
+    },
+    "envelope_and_parking": {
+      "front_setback_m": 4.5,
+      "side_rear_setback_m": 3.0,
+      "rg_open_space_min_sqm_threshold": 2000.0,
+      "rg_open_space_pct": 10.0,
+      "parking_bays_per_1000sqft_res": 1.10,
+      "parking_bays_per_1000sqft_comm": 1.75,
+      "aviation_noc_height_m": 45.0,
+      "est_floor_height_m": 3.05,
+      "ground_coverage_pct": 0.40
     }
   }
 }
