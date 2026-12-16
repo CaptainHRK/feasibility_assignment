@@ -31,19 +31,18 @@ The tool strictly distinguishes **User-Inputted Site Parameters** from **Data-De
 
 ## 2. Input Parameter Taxonomy (Mandatory vs. Optional)
 
-| Section | Mandatory User Inputs | Optional / Auto-Populated Defaults & Sources |
+| UI Step / Engine Module | Mandatory User Inputs | Optional / Auto-Populated Defaults & Sources |
 | :--- | :--- | :--- |
-| **1. Site & Baseline** | `scenario` (Greenfield / Redevelopment), `location_id`, `plot_area_sqm`, `road_width_m`, `zoning`; **Track 1:** `acquisition_structure` (`outright` / `jv_revenue_share` / `jv_area_share`); **Track 2:** `existing_members_count`, `existing_carpet_sqft` | `project_name`; Outright `land_cost_cr` (`IGR RR × benchmark multiple`), `land_stamp_duty_pct`; JV `landowner_share_pct` & `refundable_deposit_cr`; `society_category` |
-| **2. FSI & Entitlements** | Validated `net_sale_bua_sqft > 0` | `base_fsi`, `paid_fsi`, `incentive_fsi`, `tdr_fsi`, `fungible_pct` (`Regulatory slab`); `rehab_fungible_concessional` (`True`); **Track 2:** `extra_area_pct`, `corpus_per_sqft` / `per_member`, `corpus_upfront_pct`, `monthly_rent_per_sqft`, `rent_escalation_pa_pct`, `rent_duration_months` (`RERA duration + 3m grace`), `upfront_rent_months`, `shifting_brokerage_per_member`, `rehab_paaa_stamp_duty_pct`, `rehab_efficiency` |
-| **3. Product Mix** | Active configuration shares summing to `100%` per asset class | `residential_bua_pct` / `commercial_bua_pct`, `res_efficiency`, `comm_efficiency`, `unit_mix` avg carpet sizes (`RERA Derived`) |
-| **4. Costs & Outflows** | Non-negative unit cost rates | `jda_stamp_duty_pct`, `approval_fees_sqft_bua`, `statutory_upfront_pct`, `rehab_hard_cost_sqft` vs `sale_res_hard_cost_sqft` & `sale_comm_hard_cost_sqft`, `soft_cost_pct`, `contingency_pct`, `marketing_pct` |
-| **5. Revenue & Finance** | `quarterly_absorption_pct > 0`, `construction_quarters` (`4–32`) | `base_res_price_sqft`, `base_comm_price_sqft`, `price_escalation_pa_pct` (`IGR Derived`); `launch_presales_pct`, `collection_mode` (`milestone` vs `uniform`); `debt_ratio_pct`, `interest_rate_pa_pct`, `wacc_hurdle_pa_pct`, `tax_rate_pct` |
+| **Step 1: Site & Baseline (`market_data.py` + `fsi_engine.py`)** | `scenario` (Greenfield / Redevelopment), `location_id`, `plot_area_sqm`, `road_width_m`, `zoning`; **Track 1:** `acquisition_structure` (`outright` / `jv_revenue_share` / `jv_area_share`); **Track 2:** `existing_members_count`, `existing_carpet_sqft`; Validated `net_sale_bua_sqft > 0` | `project_name`; Outright `land_cost_cr` (`IGR RR × benchmark multiple`), `land_stamp_duty_pct`; JV `landowner_share_pct` & `refundable_deposit_cr`; `society_category`; `base_fsi`, `paid_fsi`, `incentive_fsi`, `tdr_fsi`, `fungible_pct` (`Regulatory slab`); `rehab_fungible_concessional` (`True`); **Track 2:** `extra_area_pct`, `corpus_per_sqft`, `corpus_upfront_pct`, `monthly_rent_per_sqft`, `rent_escalation_pa_pct`, `rent_duration_months` (`RERA duration + 3m grace`), `upfront_rent_months`, `shifting_brokerage_per_member`, `rehab_paaa_stamp_duty_pct`, `rehab_efficiency` |
+| **Step 2: Mix, Pricing & Costs (`product_mix_engine.py` + `cost_engine.py`)** | Active configuration shares summing to `100%` per asset class; `quarterly_absorption_pct > 0`, `construction_quarters` (`4–32`), non-negative cost rates | `residential_bua_pct` / `commercial_bua_pct`, `res_efficiency`, `comm_efficiency`, `unit_mix` avg carpet sizes (`RERA Derived`); `base_res_price_sqft`, `base_comm_price_sqft`, `price_escalation_pa_pct` (`IGR Derived`), `launch_presales_pct`, `collection_mode` (`rera_clp`, `20_80`, `front_loaded`, `uniform`); `jda_stamp_duty_pct`, `approval_fees_sqft_bua`, `statutory_upfront_pct`, `rehab_hard_cost_sqft`, `sale_res_hard_cost_sqft`, `sale_comm_hard_cost_sqft`, `soft_cost_pct`, `contingency_pct`, `marketing_pct`, `debt_ratio_pct`, `interest_rate_pa_pct`, `wacc_hurdle_pa_pct`, `tax_rate_pct` |
+| **Step 3: Cashflow `Y0–YN` (`cashflow_engine.py`)** | Revenue `%` and active Cost row `%` summing to `100%` across `Y0..YN` (when custom overrides are active) | Auto-populated from baseline CLP/S-curve phasing, or 1-click **AI IGR Sales Inflow Predictor** & **Smart Bell-Curve Outflow Predictor** |
+| **Step 4: Feasibility & AI (`sensitivity_engine.py` + `ai_copilot.py`)** | None (auto-computed live) | 5×5 Price × Cost Sensitivity Matrix, Greenfield/Brownfield Stress Comparison, Groq IC Memo, Interactive What-If Analyst |
 
 ---
 
 ## 3. End-to-End User Flow & Deterministic Calculation Engine
 
-Both **Guided Step-by-Step Mode** (`Sections 1 → 6`) and **Automated Quick-Analysis Mode** (`POST /api/quick-analyze`) execute the same chained deterministic Python pipeline:
+Both the **4-Step Guided Flow (`Steps 1 → 4`)** and **1-Click Quick-Analysis Mode** (`POST /api/quick-analyze`) execute the same chained deterministic Python pipeline:
 
 1. **FSI & Area Build-Up (`engine/fsi_engine.py`):**
    - `Total Sanctioned FSI = (Base + Paid + Incentive + TDR) × (1 + Fungible %)`
