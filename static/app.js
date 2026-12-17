@@ -516,6 +516,55 @@ function renderLiveSnapshots(s6) {
   $("s2PreviewHorizon").textContent = `Build: ${es.horizon.construction_quarters}Q (${es.horizon.const_years}Y) · Cashflow Horizon: Y0–Y${es.horizon.horizon_years} · Payback: ${rf.payback_years ? rf.payback_years + " yrs" : "N/A"}`;
 
   renderStep2CostSplit(s6);
+  renderStep2BookingSchedule(s6);
+}
+
+function renderStep2BookingSchedule(s6) {
+  const es = s6.executive_summary || {};
+  const rows = es.booking_schedule || [];
+  const hor = es.horizon || {};
+  const rc = es.revenue_and_cost || {};
+  const collMode = ((s6.resolved_inputs || {}).section5 || {}).collection_mode || "rera_clp";
+  const collLabel = collMode === "possession_20_80" ? "20:80 Possession" : collMode === "front_loaded" ? "Front-Loaded CLP" : collMode === "uniform" ? "Uniform" : "Standard RERA CLP";
+
+  $("s5BookingMeta").textContent = `${hor.construction_quarters || "—"}Q Build · ${hor.sellout_quarters || "—"}Q Sellout · ${collLabel}`;
+
+  const tbody = $("s5BookingTbody");
+  const tfoot = $("s5BookingTfoot");
+  if (!rows.length) {
+    tbody.innerHTML = `<tr><td colspan="6" class="px-3 py-3 text-center text-slate-400">No schedule available.</td></tr>`;
+    tfoot.innerHTML = "";
+    return;
+  }
+
+  tbody.innerHTML = rows
+    .map((r) => {
+      const phaseBadge =
+        r.phase === "OC"
+          ? `<span class="ml-1 px-1.5 py-0.5 rounded bg-blue-100 text-blue-800 text-[10px] font-bold">OC</span>`
+          : r.phase === "Post-OC"
+            ? `<span class="ml-1 px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 text-[10px] font-semibold">Post-OC</span>`
+            : "";
+      const slabTxt = r.phase === "Post-OC" ? "Ready (100%)" : `${r.slab_progress_pct.toFixed(1)}% (${r.cum_slab_pct.toFixed(0)}%)`;
+      return `<tr class="${r.phase === "OC" ? "bg-blue-50/50 font-medium" : "bg-white"}">
+        <td class="px-2.5 py-1.5 text-left font-semibold text-slate-800 whitespace-nowrap">${r.label} <span class="text-slate-400 font-normal">(${r.year_label})</span>${phaseBadge}</td>
+        <td class="px-2.5 py-1.5">${r.booked_pct.toFixed(1)}%</td>
+        <td class="px-2.5 py-1.5 text-slate-600">${r.cum_booked_pct.toFixed(1)}%</td>
+        <td class="px-2.5 py-1.5 text-slate-600 whitespace-nowrap">${slabTxt}</td>
+        <td class="px-2.5 py-1.5">${fmtInrCr(r.dev_booked_rev_cr)}</td>
+        <td class="px-2.5 py-1.5 font-semibold text-indigo-800 whitespace-nowrap">${fmtInrCr(r.clp_collection_cr)} <span class="text-[10px] font-normal text-slate-500">(${r.clp_collection_pct.toFixed(1)}%)</span></td>
+      </tr>`;
+    })
+    .join("");
+
+  tfoot.innerHTML = `<tr>
+    <td class="px-2.5 py-2 text-left">Total (${rows.length}Q)</td>
+    <td class="px-2.5 py-2">100.0%</td>
+    <td class="px-2.5 py-2">—</td>
+    <td class="px-2.5 py-2">100.0%</td>
+    <td class="px-2.5 py-2">${fmtInrCr(rc.dev_escalated_rev_cr)}</td>
+    <td class="px-2.5 py-2 text-indigo-900">${fmtInrCr(rc.dev_escalated_rev_cr)} (100%)</td>
+  </tr>`;
 }
 
 function renderStep2CostSplit(s6) {
@@ -670,23 +719,26 @@ function renderUnitMixTable(unitMix, mixSummary) {
     .map(
       (row, idx) => `
     <tr class="${row.active ? "bg-white" : "bg-slate-50/70 text-slate-400"}">
-      <td class="px-3 py-2">
+      <td class="px-2.5 py-2">
         <input type="checkbox" class="mix-active h-4 w-4 rounded" data-idx="${idx}" ${row.active ? "checked" : ""} />
       </td>
-      <td class="px-3 py-2 font-semibold text-slate-800">${row.config} <span class="text-[10px] font-normal text-slate-400">${row.asset_class === "Residential" ? "Res" : "Comm"}</span></td>
-      <td class="px-3 py-2">
-        <input type="number" min="0" max="100" step="5" class="mix-share form-input w-20 py-1 text-xs text-center" data-idx="${idx}" value="${row.share_pct}" ${row.active ? "" : "disabled"} />
+      <td class="px-2.5 py-2 font-semibold text-slate-800 whitespace-nowrap">${row.config} <span class="text-[10px] font-normal text-slate-400">${row.asset_class === "Residential" ? "Res" : "Comm"}</span></td>
+      <td class="px-2.5 py-2">
+        <input type="number" min="0" max="100" step="5" class="mix-share form-input w-16 py-1 text-xs text-center" data-idx="${idx}" value="${row.share_pct}" ${row.active ? "" : "disabled"} />
       </td>
-      <td class="px-3 py-2">
-        <input type="number" min="150" max="5000" step="25" class="mix-carpet form-input w-24 py-1 text-xs text-center" data-idx="${idx}" value="${row.avg_carpet_sqft}" ${row.active ? "" : "disabled"} />
+      <td class="px-2.5 py-2">
+        <input type="number" min="150" max="5000" step="25" class="mix-carpet form-input w-20 py-1 text-xs text-center" data-idx="${idx}" value="${row.avg_carpet_sqft}" ${row.active ? "" : "disabled"} />
       </td>
-      <td class="px-3 py-2 text-right font-semibold text-slate-900">${row.units}</td>
-      <td class="px-3 py-2 text-right">₹${row.avg_ticket_cr.toFixed(2)}</td>
+      <td class="px-2.5 py-2">
+        <input type="number" min="0" step="250" class="mix-rate form-input w-24 py-1 text-xs text-center ${row.igr_rate_source === "user_override" ? "border-blue-400 bg-blue-50/40" : ""}" data-idx="${idx}" value="${Math.round(row.igr_rate_sqft || 0)}" title="Rate source: ${row.igr_rate_source || "igr"}" ${row.active ? "" : "disabled"} />
+      </td>
+      <td class="px-2.5 py-2 text-right font-semibold text-slate-900">${row.units}</td>
+      <td class="px-2.5 py-2 text-right whitespace-nowrap">₹${row.avg_ticket_cr.toFixed(2)}</td>
     </tr>`
     )
     .join("");
 
-  tbody.querySelectorAll(".mix-active, .mix-share, .mix-carpet").forEach((el) => {
+  tbody.querySelectorAll(".mix-active, .mix-share, .mix-carpet, .mix-rate").forEach((el) => {
     el.addEventListener("change", (e) => {
       const idx = Number(e.target.dataset.idx);
       const mix = JSON.parse(JSON.stringify(state.s3.unit_mix));
@@ -697,6 +749,11 @@ function renderUnitMixTable(unitMix, mixSummary) {
         mix[idx].share_pct = parseFloat(e.target.value) || 0;
       } else if (e.target.classList.contains("mix-carpet")) {
         mix[idx].avg_carpet_sqft = parseFloat(e.target.value) || 500;
+      } else if (e.target.classList.contains("mix-rate")) {
+        const parsedRate = parseFloat(e.target.value);
+        mix[idx].igr_rate_sqft = Number.isNaN(parsedRate) ? 0 : Math.max(0, parsedRate);
+        mix[idx].igr_rate_source = "user_override";
+        state.dirty.delete(mix[idx].asset_class === "Residential" ? "s5.base_res_price_sqft" : "s5.base_comm_price_sqft");
       }
       state.s3.unit_mix = mix;
       state.dirty.add("s3.unit_mix");
@@ -1239,12 +1296,12 @@ function renderSensitivityMatrix(matrix) {
       (row) => `<tr><th class="p-2 border border-slate-200 bg-slate-50 font-semibold">${row.price_delta_pct >= 0 ? "+" : ""}${row.price_delta_pct}%</th>${row.cells
         .map((c) => {
           const val = c[metric];
-          const txt = metric === "project_npv_cr" ? `₹${val}` : val !== null ? `${val}%` : "N/A";
+          const txt = metric === "project_npv_cr" ? fmtInrCr(val) : val !== null ? `${val}%` : "N/A";
           let bg = "bg-white";
           if (c.is_base) bg = "bg-blue-100 font-bold ring-2 ring-inset ring-blue-700";
           else if (metric === "project_npv_cr") bg = val >= 0 ? "bg-emerald-50 text-emerald-900" : "bg-rose-50 text-rose-900";
           else if (val !== null) bg = val >= 20 ? "bg-emerald-50 text-emerald-900" : val >= 12 ? "bg-amber-50 text-amber-900" : "bg-rose-50 text-rose-900";
-          return `<td class="p-2 border border-slate-200 ${bg}">${txt}</td>`;
+          return `<td class="p-2 border border-slate-200 whitespace-nowrap ${bg}">${txt}</td>`;
         })
         .join("")}</tr>`
     )
@@ -1574,6 +1631,8 @@ function bindEvents() {
       state.dirty.delete("s3.residential_bua_pct");
       state.dirty.delete("s3.commercial_bua_pct");
       state.dirty.delete("s3.unit_mix");
+      state.dirty.delete("s5.base_res_price_sqft");
+      state.dirty.delete("s5.base_comm_price_sqft");
       scheduleEvaluate(true);
     });
   });
@@ -1726,6 +1785,8 @@ function bindEvents() {
   });
   $("btnResetS3Defaults").addEventListener("click", () => {
     [...state.dirty].filter((k) => k.startsWith("s3.")).forEach((k) => state.dirty.delete(k));
+    state.dirty.delete("s5.base_res_price_sqft");
+    state.dirty.delete("s5.base_comm_price_sqft");
     scheduleEvaluate(true);
   });
   $("btnResetS4S5Defaults").addEventListener("click", (e) => {
@@ -1790,6 +1851,11 @@ function bindEvents() {
   $("btnToggleScheduleTable").addEventListener("click", () => {
     const hidden = $("s6ScheduleWrap").classList.toggle("hidden");
     $("btnToggleScheduleTable").textContent = hidden ? "Show Y0–YN Schedule" : "Hide Y0–YN Schedule";
+  });
+
+  $("btnToggleBookingSchedule").addEventListener("click", () => {
+    const hidden = $("s5BookingScheduleWrap").classList.toggle("hidden");
+    $("btnToggleBookingSchedule").textContent = hidden ? "Show" : "Hide";
   });
 
   document.querySelectorAll(".sens-metric-btn").forEach((btn) => {

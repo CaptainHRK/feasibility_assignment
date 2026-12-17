@@ -179,6 +179,58 @@ class TestSection3ProductMix(unittest.TestCase):
         self.assertFalse(bad["valid"])
         self.assertTrue(any(e["field"] == "unit_mix_res" for e in bad["errors"]))
 
+    def test_custom_unit_mix_rate_updates_ticket_and_downstream(self) -> None:
+        ev_base = evaluate_section3(BANDRA_REDEV)
+        base_mix = [dict(r) for r in ev_base["checkpoint"]["unit_mix"]]
+        custom_mix = [dict(r) for r in base_mix]
+        for r in custom_mix:
+            if r["config"] == "3BHK":
+                r["igr_rate_sqft"] = 80000.0
+
+        ev_mod = evaluate_section3({**BANDRA_REDEV, "section3": {"unit_mix": custom_mix}})
+        self.assertTrue(ev_mod["valid"])
+        mod_3bhk = [r for r in ev_mod["checkpoint"]["unit_mix"] if r["config"] == "3BHK"][0]
+        self.assertEqual(mod_3bhk["igr_rate_sqft"], 80000.0)
+        self.assertEqual(mod_3bhk["igr_rate_source"], "user_override")
+        self.assertAlmostEqual(
+            mod_3bhk["avg_ticket_cr"],
+            round((mod_3bhk["avg_carpet_sqft"] * 80000.0) / 10_000_000.0, 2),
+            delta=0.01,
+        )
+        self.assertGreater(
+            ev_mod["checkpoint"]["mix_summary"]["weighted_res_price_sqft"],
+            ev_base["checkpoint"]["mix_summary"]["weighted_res_price_sqft"],
+        )
+
+        # Propagates automatically to Section 5 revenue & returns and Optimizer overrides
+        s5_base = evaluate_section5(BANDRA_REDEV)["checkpoint"]
+        s5_mod = evaluate_section5({**BANDRA_REDEV, "section3": {"unit_mix": custom_mix}})["checkpoint"]
+        self.assertGreater(
+            s5_mod["revenue_summary"]["base_res_price_sqft"],
+            s5_base["revenue_summary"]["base_res_price_sqft"],
+        )
+        self.assertGreater(
+            s5_mod["revenue_summary"]["dev_escalated_rev_cr"],
+            s5_base["revenue_summary"]["dev_escalated_rev_cr"],
+        )
+
+        opt = optimize_mix_and_pricing({**BANDRA_REDEV, "section3": {"unit_mix": ev_mod["checkpoint"]["unit_mix"]}})
+        self.assertEqual(len(opt["recommendations"]), 3)
+        for rec in opt["recommendations"]:
+            ov_mix = rec["apply_overrides"]["section3"]["unit_mix"]
+            self.assertTrue(all("igr_rate_sqft" in row for row in ov_mix))
+
+    def test_negative_unit_mix_rate_invalidates(self) -> None:
+        ev_base = evaluate_section3(KOTHRUD_OUTRIGHT)
+        bad_mix = [dict(r) for r in ev_base["checkpoint"]["unit_mix"]]
+        for r in bad_mix:
+            if r["asset_class"] == "Residential" and r["active"]:
+                r["igr_rate_sqft"] = -1000.0
+                break
+        bad = evaluate_section3({**KOTHRUD_OUTRIGHT, "section3": {"unit_mix": bad_mix}})
+        self.assertFalse(bad["valid"])
+        self.assertTrue(any(e["field"] == "unit_mix_rate" for e in bad["errors"]))
+
 
 class TestSection4Costs(unittest.TestCase):
     def test_jv_deposit_is_q0_cash_not_pnl_cost(self) -> None:
@@ -216,6 +268,18 @@ class TestSection5CashflowAndAnnualModel(unittest.TestCase):
         redev_poss = evaluate_section5({**BANDRA_REDEV, "section5": {"collection_mode": "possession_20_80"}})["checkpoint"]
         self.assertGreater(redev_poss["returns_and_funding"]["peak_unlevered_funding_cr"], redev_clp["returns_and_funding"]["peak_unlevered_funding_cr"])
         self.assertGreater(redev_poss["returns_and_funding"]["peak_debt_cr"], redev_clp["returns_and_funding"]["peak_debt_cr"])
+
+    def test_booking_schedule_matches_totals_and_clp(self) -> None:
+        clp = evaluate_section5({**BANDRA_REDEV, "section5": {"collection_mode": "rera_clp"}})["checkpoint"]
+        poss = evaluate_section5({**BANDRA_REDEV, "section5": {"collection_mode": "possession_20_80"}})["checkpoint"]
+        bs_clp = clp["booking_schedule"]
+        bs_poss = poss["booking_schedule"]
+        self.assertEqual(len(bs_clp), clp["horizon"]["total_quarters"])
+        self.assertAlmostEqual(sum(r["booked_pct"] for r in bs_clp), 100.0, delta=0.1)
+        self.assertAlmostEqual(sum(r["clp_collection_pct"] for r in bs_clp), 100.0, delta=0.2)
+        oc_clp = [r for r in bs_clp if r["phase"] == "OC"][0]
+        oc_poss = [r for r in bs_poss if r["phase"] == "OC"][0]
+        self.assertGreater(oc_poss["clp_collection_cr"], oc_clp["clp_collection_cr"])
 
     def test_zero_debt_and_zero_tax_identities(self) -> None:
         ev = evaluate_section5({**KOTHRUD_OUTRIGHT, "section5": {"debt_ratio_pct": 0.0, "tax_rate_pct": 0.0}})["checkpoint"]

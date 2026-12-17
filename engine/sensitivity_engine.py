@@ -341,6 +341,7 @@ def evaluate_section6(payload: dict[str, Any]) -> dict[str, Any]:
             "returns_and_funding": cp5["returns_and_funding"],
             "horizon": cp5["horizon"],
             "cashflow_table_state": cp5["cashflow_table_state"],
+            "booking_schedule": cp5.get("booking_schedule", []),
             "schedule": cp5["schedule"],
             "sensitivity_matrix": {
                 "price_deltas": price_deltas,
@@ -460,6 +461,12 @@ def optimize_mix_and_pricing(payload: dict[str, Any]) -> dict[str, Any]:
                 row["share_pct"] = w
         return out
 
+    def _row_ref_rate(row: dict[str, Any]) -> float:
+        cfg_c = loc_curves.get(row["config"]) or {}
+        if row.get("igr_rate_source") == "user_override" and row.get("igr_rate_sqft") is not None:
+            return float(row["igr_rate_sqft"])
+        return float(cfg_c.get("igr_median_rate_sqft") or row.get("igr_rate_sqft") or base_res_p)
+
     def _mix_demand_profile(mix_rows: list[dict[str, Any]]) -> tuple[float, float, float]:
         tot_w = 0.0
         w_rate = 0.0
@@ -472,7 +479,7 @@ def optimize_mix_and_pricing(payload: dict[str, Any]) -> dict[str, Any]:
             asset_wt = (res_bua_pct / 100.0) if is_res else (comm_bua_pct / 100.0)
             wt = asset_wt * (float(row["share_pct"]) / 100.0)
             cfg_c = loc_curves.get(row["config"]) or {}
-            cfg_rate = float(cfg_c.get("igr_median_rate_sqft") or row.get("igr_rate_sqft") or base_res_p)
+            cfg_rate = _row_ref_rate(row)
             cfg_abs = float(cfg_c.get("base_qtr_absorption_pct") or base_abs)
             cfg_elas = float(cfg_c.get("price_elasticity") or -1.6)
             tot_w += wt
@@ -496,7 +503,7 @@ def optimize_mix_and_pricing(payload: dict[str, Any]) -> dict[str, Any]:
         )
         if res_wt_sum > 0:
             cand_res_base = sum(
-                (float(r["share_pct"]) / res_wt_sum) * float((loc_curves.get(r["config"]) or {}).get("igr_median_rate_sqft") or base_res_p)
+                (float(r["share_pct"]) / res_wt_sum) * _row_ref_rate(r)
                 for r in cand_mix
                 if r.get("active") and r["asset_class"] == "Residential"
             ) * user_price_factor
@@ -512,11 +519,20 @@ def optimize_mix_and_pricing(payload: dict[str, Any]) -> dict[str, Any]:
             cand_res_price = round(cand_res_base * p_mult, 0)
             cand_comm_price = round(base_comm_p * p_mult, 0)
 
+            priced_cand_mix = deepcopy(cand_mix)
+            for row in priced_cand_mix:
+                if row["asset_class"] == "Residential":
+                    row["igr_rate_sqft"] = round(_row_ref_rate(row) * user_price_factor * p_mult, 0)
+                else:
+                    row["igr_rate_sqft"] = cand_comm_price
+                if p_delta != 0:
+                    row["igr_rate_source"] = "user_override"
+
             ev = evaluate_section5(
                 {
                     "section1": s1,
                     "section2": s2,
-                    "section3": {**s3, "unit_mix": cand_mix},
+                    "section3": {**s3, "unit_mix": priced_cand_mix},
                     "section4": s4,
                     "section5": {
                         **s5,
@@ -556,7 +572,7 @@ def optimize_mix_and_pricing(payload: dict[str, Any]) -> dict[str, Any]:
                     "peak_equity_funding_cr": erf["peak_equity_funding_cr"],
                     "payback_years": erf["payback_years"],
                     "apply_overrides": {
-                        "section3": {"unit_mix": cand_mix},
+                        "section3": {"unit_mix": priced_cand_mix},
                         "section5": {
                             "base_res_price_sqft": cand_res_price,
                             "base_comm_price_sqft": cand_comm_price,

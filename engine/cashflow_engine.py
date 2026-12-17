@@ -721,6 +721,36 @@ def evaluate_section5(payload: dict[str, Any]) -> dict[str, Any]:
 
     default_inflow_pct = _normalize_pct_list(_aggregate_q_to_year_weights(dev_collections_cr, horizon_years))
 
+    booking_schedule: list[dict[str, Any]] = []
+    cum_booked = 0.0
+    total_dev_coll = sum(dev_collections_cr)
+    for k in range(1, total_quarters + 1):
+        b_pct = round(booked_pct_by_q.get(k, 0.0), 2)
+        cum_booked = round(min(100.0, cum_booked + b_pct), 2)
+        slab_q_pct = round(const_s_weights[k - 1] * 100.0, 1) if k <= const_qtrs else 0.0
+        cum_slab_pct = round(cum_s[k] * 100.0, 1) if k <= const_qtrs else 100.0
+        esc_mult = (1.0 + price_esc_pa / 100.0) ** ((k - 1) / 4.0)
+        dev_booked_cr = round(booked_gross_rev_cr[k] * dev_share_factor, 2)
+        coll_cr = round(dev_collections_cr[k], 2)
+        coll_pct = round((dev_collections_cr[k] / total_dev_coll) * 100.0, 2) if total_dev_coll > 0 else 0.0
+        y_idx = min(horizon_years, ((k - 1) // 4) + 1)
+        booking_schedule.append(
+            {
+                "quarter_idx": k,
+                "label": f"Q{k}",
+                "year_label": f"Y{y_idx}",
+                "phase": "OC" if k == const_qtrs else ("Post-OC" if k > const_qtrs else "Build"),
+                "booked_pct": b_pct,
+                "cum_booked_pct": cum_booked,
+                "slab_progress_pct": slab_q_pct,
+                "cum_slab_pct": cum_slab_pct,
+                "escalation_mult": round(esc_mult, 4),
+                "dev_booked_rev_cr": dev_booked_cr,
+                "clp_collection_cr": coll_cr,
+                "clp_collection_pct": coll_pct,
+            }
+        )
+
     if use_custom and isinstance(ann_in.get("inflow_pct"), list) and len(ann_in["inflow_pct"]) == horizon_years + 1:
         inflow_pct = [max(0.0, float(x or 0.0)) for x in ann_in["inflow_pct"]]
     else:
@@ -861,6 +891,7 @@ def evaluate_section5(payload: dict[str, Any]) -> dict[str, Any]:
                 "row_explanations": row_explanations,
                 "default_outflow_logic": default_outflow_logic,
             },
+            "booking_schedule": booking_schedule,
             "schedule": ann_model["schedule"],
         },
     }

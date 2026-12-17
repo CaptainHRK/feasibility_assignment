@@ -289,7 +289,19 @@ def evaluate_section3(payload: dict[str, Any]) -> dict[str, Any]:
         share_pct = round(_to_float(row.get("share_pct"), 0.0), 1)
         avg_carpet = max(100.0, _to_float(row.get("avg_carpet_sqft"), 750.0))
         rate_info = igr_prices.get(cfg, {"rate_sqft": 20000.0, "source": "igr_location_fallback"})
-        igr_rate = float(rate_info["rate_sqft"])
+        default_rate = float(rate_info["rate_sqft"])
+        raw_rate = row.get("igr_rate_sqft")
+        if raw_rate is not None and raw_rate != "":
+            parsed_rate = _to_float(raw_rate, default_rate)
+            if parsed_rate < 0:
+                errors.append({"field": "unit_mix_rate", "message": f"Rate for {cfg} cannot be negative."})
+                unit_rate = 0.0
+            else:
+                unit_rate = round(parsed_rate, 0)
+            rate_source = "user_override" if abs(unit_rate - default_rate) > 0.5 else rate_info["source"]
+        else:
+            unit_rate = default_rate
+            rate_source = rate_info["source"]
         parsed_rows.append(
             {
                 "idx": idx,
@@ -299,8 +311,8 @@ def evaluate_section3(payload: dict[str, Any]) -> dict[str, Any]:
                 "active": active,
                 "share_pct": share_pct,
                 "avg_carpet": avg_carpet,
-                "rate_info": rate_info,
-                "igr_rate": igr_rate,
+                "rate_info": {"rate_sqft": unit_rate, "source": rate_source},
+                "igr_rate": unit_rate,
                 "units": 0,
             }
         )
